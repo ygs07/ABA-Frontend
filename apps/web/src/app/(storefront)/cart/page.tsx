@@ -11,10 +11,14 @@ import { AmountText } from '@/components/patterns/AmountText';
 import { getCartAvailability } from '@/features/cart/api';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { useAuthStore } from '@/features/auth/store';
+import { CheckoutLoginModal } from '@/components/storefront/CheckoutLoginModal';
 
 export default function CartPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { 
     items, 
     subtotal, 
@@ -28,6 +32,10 @@ export default function CartPage() {
   const totalItems = useCartStore(state => state.getTotalItems());
 
   const validateAndCheckout = async () => {
+    if (!isAuthenticated) {
+      setIsLoginModalOpen(true);
+      return;
+    }
     try {
       const availability = await getCartAvailability();
       if (!availability.is_available) {
@@ -198,6 +206,7 @@ export default function CartPage() {
           </div>
         </div>
       </div>
+      <CheckoutLoginModal open={isLoginModalOpen} onOpenChange={setIsLoginModalOpen} />
     </div>
   );
 }

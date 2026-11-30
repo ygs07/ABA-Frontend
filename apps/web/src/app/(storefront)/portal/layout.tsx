@@ -8,6 +8,8 @@ import { getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.a
 import { removeAuthCookie } from '@/features/auth/actions';
 import { useQuery } from '@tanstack/react-query';
 import { getOwnKycProfile } from '@/features/portal/api';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -22,6 +24,17 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     enabled: isCustomer,
   });
   const needsReferralKyc = isCustomer && kycProfile?.status !== 3;
+  const referralsUnlocked = !isCustomer || kycProfile?.status === 3;
+  const isReferralFinancialRoute = Boolean(
+    pathname?.startsWith('/portal/wallet') || pathname?.startsWith('/portal/bank-accounts'),
+  );
+  const [isReferralIntroOpen, setIsReferralIntroOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isCustomer || kycProfile?.status !== 3 || typeof window === 'undefined') return;
+    const key = `buynigeria-referral-introduction-${user?.id ?? 'customer'}`;
+    if (!window.localStorage.getItem(key)) setIsReferralIntroOpen(true);
+  }, [isCustomer, kycProfile?.status, user?.id]);
 
   React.useEffect(() => {
     if (user && !isCustomer) {
@@ -42,8 +55,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const navItems = [
     { name: 'Dashboard', href: '/portal/dashboard', icon: LayoutDashboard },
     { name: 'Orders', href: '/portal/orders', icon: ShoppingBag },
-    { name: 'My Wallet', href: '/portal/wallet', icon: Wallet },
-    { name: 'Referrals', href: '/portal/referrals', icon: Users },
+    ...(referralsUnlocked ? [{ name: 'My Wallet', href: '/portal/wallet', icon: Wallet }] : []),
+    ...(referralsUnlocked ? [{ name: 'Referrals', href: '/portal/referrals', icon: Users }] : []),
     { name: 'KYC Profile', href: '/portal/kyc', icon: ShieldCheck },
     ...(isCustomer ? [{ name: 'Wishlist', href: '/portal/saved-sellers', icon: Heart }] : []),
     // { name: 'Rewards', href: '/portal/rewards', icon: Medal },
@@ -66,7 +79,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 </div>
                 <h2 className="text-lg font-bold text-text capitalize">{user?.firstName || 'Jane'} {user?.lastName || 'Doe'}</h2>
                 <p className="text-sm text-text-muted">{user?.email || 'jane.doe@example.com'}</p>
-                {user?.referralCode && (
+                {referralsUnlocked && user?.referralCode && (
                   <div className="mt-2 text-xs font-semibold px-2 py-1 bg-white text-brand-700 inline-block rounded border border-brand-200">
                     Referral: {user.referralCode}
                   </div>
@@ -111,11 +124,33 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                 <Link href="/portal/referrals" className="mt-2 inline-block font-semibold text-brand-700 hover:underline">Complete referral activation →</Link>
               </div>
             )}
-            {children}
+            {needsReferralKyc && isReferralFinancialRoute ? (
+              <section className="rounded-xl border border-amber-300 bg-amber-50 p-6">
+                <h1 className="text-lg font-bold text-amber-950">Complete KYC to unlock this feature</h1>
+                <p className="mt-2 text-sm text-amber-900">Wallet balances, transactions, bank accounts, and withdrawals become available after referral KYC is approved.</p>
+                <Button asChild className="mt-4"><Link href="/portal/kyc">Go to KYC profile</Link></Button>
+              </section>
+            ) : children}
           </main>
         </div>
 
       </div>
+      <Dialog open={isReferralIntroOpen} onOpenChange={setIsReferralIntroOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Your referral benefits are unlocked</DialogTitle>
+            <DialogDescription>
+              Your KYC has been approved. You can now share your referral code, earn qualifying referral commissions, access your wallet, manage verified bank accounts, and request withdrawals.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => {
+              window.localStorage.setItem(`buynigeria-referral-introduction-${user?.id ?? 'customer'}`, 'seen');
+              setIsReferralIntroOpen(false);
+            }}>Explore benefits</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

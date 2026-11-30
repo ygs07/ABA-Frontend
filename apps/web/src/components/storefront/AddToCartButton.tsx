@@ -8,8 +8,6 @@ import { Check, Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SPRING_SNAPPY } from '@/lib/motion';
 import { toast } from 'sonner';
-import { useAuthStore } from '@/features/auth/store';
-import { usePathname, useRouter } from 'next/navigation';
 
 interface AddToCartButtonProps {
   product: any;
@@ -21,11 +19,6 @@ interface AddToCartButtonProps {
 
 export function AddToCartButton({ product, variant = 'default', className = '', quantity = 1, disabled = false }: AddToCartButtonProps) {
   const { addToCart, isSyncing } = useCartStore();
-  const router = useRouter();
-  const pathname = usePathname();
-  const isCustomer = useAuthStore((state) =>
-    Boolean(state.isAuthenticated && (state.user?.userType === 'Customer' || state.user?.roles.includes('Customer'))),
-  );
   const [loading, setLoading] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
@@ -41,10 +34,6 @@ export function AddToCartButton({ product, variant = 'default', className = '', 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isCustomer) {
-      router.push(`/auth/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
     setLoading(true);
 
     if (!selectedVariant?.id && product.variants?.length) {

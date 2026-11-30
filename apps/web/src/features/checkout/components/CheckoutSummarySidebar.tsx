@@ -30,6 +30,7 @@ interface CheckoutSummarySidebarProps {
   appliedReferral: { code: string; name: string } | null;
   onApplyReferral: (ref: { code: string; name: string } | null) => void;
   onClearSearchResults: () => void;
+  showReferral?: boolean;
 }
 
 export function CheckoutSummarySidebar({
@@ -46,6 +47,7 @@ export function CheckoutSummarySidebar({
   appliedReferral,
   onApplyReferral,
   onClearSearchResults,
+  showReferral = false,
 }: CheckoutSummarySidebarProps) {
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
@@ -91,7 +93,7 @@ export function CheckoutSummarySidebar({
         </div>
 
         {/* Referral Section */}
-        <div className="mb-6 border-t border-border pt-4">
+        {showReferral && <div className="mb-6 border-t border-border pt-4">
           <h3 className="text-sm font-semibold mb-2">Referred by someone?</h3>
           {appliedReferral ? (
             <motion.div
@@ -177,7 +179,7 @@ export function CheckoutSummarySidebar({
               </p>
             </div>
           )}
-        </div>
+        </div>}
 
         <div className="space-y-3 text-sm mb-6 border-t border-border pt-4">
           <div className="flex justify-between">

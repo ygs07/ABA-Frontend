@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fetchApi } from "@/lib/api";
 import { useAuthStore } from "@/features/auth/store";
 import { ReferralActivationCard } from "@/features/portal/components/ReferralActivationCard";
@@ -65,6 +66,7 @@ export default function PortalKycPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isReferralInfoOpen, setIsReferralInfoOpen] = useState(false);
 
   const { data: referralData, isLoading: isReferralLoading, error } = useQuery({
     queryKey: ['portal_referrals_page'],
@@ -160,15 +162,30 @@ export default function PortalKycPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
         <h1 className="text-2xl font-bold text-text">KYC Profile</h1>
         <p className="mt-1 text-sm text-text-muted">
           Provide your identity and address details for account verification.
         </p>
+        </div>
+        <Button type="button" variant="outline" onClick={() => setIsReferralInfoOpen(true)}>Why KYC is required</Button>
       </div>
 
       {/* Referral Activation Notice & KYC/Fee Payment Card */}
       <ReferralActivationCard referralCode={referralCode} />
+
+      <Dialog open={isReferralInfoOpen} onOpenChange={setIsReferralInfoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>KYC and the referrals programme</DialogTitle>
+            <DialogDescription>
+              KYC protects the marketplace and verifies that referral earnings and withdrawals go to the right person. Once your profile is approved and the activation requirement is complete, you can share a referral code, earn qualifying commissions, receive shopping credits, and manage wallet withdrawals.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter><Button onClick={() => setIsReferralInfoOpen(false)}>I understand</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <section className="rounded-xl border border-border bg-white p-5">
         <div className="flex items-center gap-3">

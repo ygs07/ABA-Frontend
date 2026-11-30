@@ -216,6 +216,22 @@ export const useCartStore = create<CartState>()(
       syncWithServer: async () => {
         set({ isSyncing: true });
         try {
+          const guestItems = get().items.filter((item) => item.id.startsWith('cart-item-'));
+          if (guestItems.length) {
+            // A guest cart lives in local storage. Once authentication succeeds,
+            // add each local item to the customer's server cart before reading it.
+            await Promise.all(guestItems.map((item) => cartApi.addToCart({
+              productId: item.productId,
+              productVariantId: item.productVariantId,
+              productName: item.productName,
+              productImage: item.productImage,
+              merchantId: item.merchantId,
+              merchantName: item.merchantName,
+              price: item.price,
+              quantity: item.quantity,
+              attributes: item.attributes,
+            })));
+          }
           const { data } = await cartApi.getCart();
           applyServerCart(set, { data });
         } catch (error) {

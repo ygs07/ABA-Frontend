@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Button } from '@/components/ui/button';
 import { AmountText } from '@/components/patterns/AmountText';
-import { getCommissionRules, type BackendCommissionRule } from '@/features/commissions/api';
+import { getCommissionRules, simulateCommissionPlan, type BackendCommissionRule } from '@/features/commissions/api';
 import { toast } from 'sonner';
 
 interface SimulatedLevel {
@@ -39,7 +39,7 @@ export default function CommissionSimulatorPage() {
 
   const [selectedRuleId, setSelectedRuleId] = useState('');
   const [sellingPrice, setSellingPrice] = useState('15000');
-  const [productionCost, setProductionCost] = useState('10000');
+  const [productionCost, setProductionCost] = useState('0');
   const [availableLevels, setAvailableLevels] = useState('');
   const [result, setResult] = useState<MarginSimulationResult | null>(null);
 
@@ -50,7 +50,7 @@ export default function CommissionSimulatorPage() {
   const liveCost = Number(productionCost) || 0;
   const liveMargin = Math.max(0, liveSelling - liveCost);
 
-  const runSimulation = () => {
+  const runSimulation = async () => {
     const numericSelling = Number(sellingPrice);
     const numericCost = Number(productionCost);
     if (!activeRule) {
@@ -58,54 +58,44 @@ export default function CommissionSimulatorPage() {
       return;
     }
     if (!Number.isFinite(numericSelling) || numericSelling < 0 || !Number.isFinite(numericCost) || numericCost < 0) {
-      toast.error('Enter valid selling price and production cost values.');
+      toast.error('Enter valid order value and deductions.');
       return;
     }
-
-    const margin = Math.max(0, numericSelling - numericCost);
-    const sortedRates = [...(activeRule.level_rates ?? [])].sort((a, b) => a.level - b.level);
-    const maxLevels = availableLevels
-      ? Math.max(1, Math.min(sortedRates.length, Number(availableLevels) || sortedRates.length))
-      : sortedRates.length;
-
-    const levels: SimulatedLevel[] = sortedRates.slice(0, maxLevels).map((rate) => {
-      const companyRate = Number(rate.companyPercentageAmount ?? rate.systemPercentageAmount ?? 0);
-      const shareholdersRate = Number(rate.shareholdersPercentageAmount ?? 0);
-      const usersRate = Number(
-        rate.usersPercentageAmount ?? rate.merchantPercentageAmount ?? rate.percentageAmount ?? 0,
-      );
-      const companyAmount = (margin * companyRate) / 100;
-      const shareholdersAmount = (margin * shareholdersRate) / 100;
-      const usersAmount = (margin * usersRate) / 100;
-      return {
-        level: rate.level,
-        companyRate,
-        shareholdersRate,
-        usersRate,
-        companyAmount,
-        shareholdersAmount,
-        usersAmount,
-        totalAmount: companyAmount + shareholdersAmount + usersAmount,
-      };
-    });
-
-    setResult({
-      isActive: activeRule.is_active,
-      sellingPrice: numericSelling,
-      productionCost: numericCost,
-      margin,
-      totalCompany: levels.reduce((sum, lvl) => sum + lvl.companyAmount, 0),
-      totalShareholders: levels.reduce((sum, lvl) => sum + lvl.shareholdersAmount, 0),
-      totalUsers: levels.reduce((sum, lvl) => sum + lvl.usersAmount, 0),
-      levels,
-    });
+    try {
+      const simulation = await simulateCommissionPlan(String(activeRule.id), {
+        orderValue: numericSelling,
+        deductions: numericCost,
+        ...(availableLevels ? { availableLevels: Number(availableLevels) } : {}),
+      });
+      setResult({
+        isActive: activeRule.is_active && simulation.eligible,
+        sellingPrice: simulation.orderValue,
+        productionCost: simulation.deductions,
+        margin: simulation.calculationBase,
+        totalCompany: simulation.totalCompanyCommission,
+        totalShareholders: simulation.totalShareholdersCommission,
+        totalUsers: simulation.totalUsersCommission,
+        levels: simulation.levels.map((level) => ({
+          level: level.level,
+          companyRate: level.companyPercentage,
+          shareholdersRate: level.shareholdersPercentage,
+          usersRate: level.usersPercentage,
+          companyAmount: level.companyAmount,
+          shareholdersAmount: level.shareholdersAmount,
+          usersAmount: level.usersAmount,
+          totalAmount: level.amount,
+        })),
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to simulate this commission rule.');
+    }
   };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-20">
       <PageHeader
         title="Rule Simulator"
-        description="Preview margin-based three-way commission payouts (Company, Shareholders, Users) without creating records."
+        description="Preview the live three-way commission allocations without creating records."
         backHref="/erp/commissions"
       />
       <div className="grid gap-6 lg:grid-cols-2">
@@ -131,7 +121,7 @@ export default function CommissionSimulatorPage() {
             </label>
 
             <label className="block text-sm font-medium">
-              Selling price (₦)
+              Order value (₦)
               <input
                 value={sellingPrice}
                 onChange={(event) => setSellingPrice(event.target.value)}
@@ -142,7 +132,7 @@ export default function CommissionSimulatorPage() {
             </label>
 
             <label className="block text-sm font-medium">
-              Production cost (₦)
+              Deductions (₦)
               <input
                 value={productionCost}
                 onChange={(event) => setProductionCost(event.target.value)}
@@ -153,7 +143,7 @@ export default function CommissionSimulatorPage() {
             </label>
 
             <div className="rounded-lg border border-border bg-surface-1 px-3 py-2.5 text-sm flex items-center justify-between">
-              <span className="text-text-muted">Commissionable margin</span>
+              <span className="text-text-muted">Commission calculation base</span>
               <strong className="text-text">
                 <AmountText amountInKobo={Math.round(liveMargin * 100)} />
               </strong>
@@ -177,10 +167,10 @@ export default function CommissionSimulatorPage() {
         </section>
 
         <section className="rounded-xl border border-border bg-surface-2 p-6">
-          <h2 className="mb-5 text-lg font-bold">Projected margin split</h2>
+          <h2 className="mb-5 text-lg font-bold">Projected commission split</h2>
           {!result ? (
             <p className="py-16 text-center text-sm text-text-muted">
-              Enter selling price and production cost, then run a simulation to preview the three-way margin split.
+              Enter an order value and deductions, then run a simulation to preview the configured three-way split.
             </p>
           ) : (
             <div className="space-y-4">
@@ -194,13 +184,13 @@ export default function CommissionSimulatorPage() {
                 {!result.isActive
                   ? 'Warning: The selected rule is currently inactive.'
                   : result.margin <= 0
-                    ? 'Margin is ₦0 because selling price does not exceed production cost; no commission is generated.'
-                    : `₦${result.margin.toLocaleString('en-NG')} margin qualifies for three-way commission distribution.`}
+                    ? 'The order does not qualify for the active rule or has a ₦0 calculation base.'
+                    : `₦${result.margin.toLocaleString('en-NG')} qualifies for three-way commission distribution.`}
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-lg border border-border bg-white p-3">
-                  <span className="block text-xs text-text-muted">Sales margin</span>
+                  <span className="block text-xs text-text-muted">Calculation base</span>
                   <strong>
                     <AmountText amountInKobo={Math.round(result.margin * 100)} />
                   </strong>

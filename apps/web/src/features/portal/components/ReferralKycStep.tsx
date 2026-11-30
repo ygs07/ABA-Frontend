@@ -4,6 +4,13 @@ import React, { useState } from 'react';
 import { UserCheck, Upload, CheckCircle2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+const identityFieldConfig: Record<string, { label: string; placeholder: string; minLength: number; maxLength: number }> = {
+  'National Identity Number (NIN)': { label: 'NIN', placeholder: '11-digit NIN', minLength: 11, maxLength: 11 },
+  "Voter's Card": { label: 'Voter’s Card Number', placeholder: 'Enter your voter’s card number', minLength: 8, maxLength: 25 },
+  "Driver's License": { label: 'Driver’s Licence Number', placeholder: 'Enter your licence number', minLength: 8, maxLength: 30 },
+  'International Passport': { label: 'Passport Number', placeholder: 'Enter your passport number', minLength: 6, maxLength: 20 },
+};
+
 interface ReferralKycStepProps {
   onContinue: (data: {
     idType: string;
@@ -27,11 +34,12 @@ export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) 
   const [proofOfAddress, setProofOfAddress] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const identityField = identityFieldConfig[idType];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (ninNumber.trim().length < 11) {
-      setError('Please provide a valid 11-digit NIN or ID number.');
+    if (ninNumber.trim().length < identityField.minLength) {
+      setError(`Please provide a valid ${identityField.label}.`);
       return;
     }
     if (!identityDocument || !proofOfAddress) {
@@ -77,11 +85,15 @@ export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) 
       <div className="space-y-3">
         <div>
           <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
-            Identification Document Type
+            Identification Document Type <span className="text-error">*</span>
           </label>
           <select
             value={idType}
-            onChange={(e) => setIdType(e.target.value)}
+            onChange={(e) => {
+              setIdType(e.target.value);
+              setNinNumber('');
+              setError(null);
+            }}
             className="w-full h-10 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
           >
             <option value="National Identity Number (NIN)">National Identity Number (NIN)</option>
@@ -93,14 +105,15 @@ export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) 
 
         <div>
           <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
-            ID / NIN Number (11 Digits)
+            {identityField.label} <span className="text-error">*</span>
           </label>
           <input
             type="text"
             value={ninNumber}
-            maxLength={11}
+            minLength={identityField.minLength}
+            maxLength={identityField.maxLength}
             onChange={(e) => setNinNumber(e.target.value)}
-            placeholder="e.g. 12345678901"
+            placeholder={identityField.placeholder}
             className="w-full h-10 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
           />
           {error && <p className="text-error text-xs mt-1">{error}</p>}

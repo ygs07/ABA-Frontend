@@ -12,6 +12,7 @@ import { DeliveryAddress, getDeliveryAddresses } from '@/features/checkout/api';
 import { NIGERIAN_STATES } from '@/lib/constants/nigeria';
 import { toast } from 'sonner';
 import { changePassword, updateProfile } from '@/features/auth/api/profile.api';
+import { forgotPassword } from '@/features/auth/api/auth.api';
 
 const emptyAddress = { name: '', street: '', city: '', state: '', zip: '' };
 
@@ -31,6 +32,7 @@ export default function PortalProfile() {
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [isSecurityOpen, setIsSecurityOpen] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
   const isCustomer = Boolean(
     isAuthenticated && user && (user.userType === 'Customer' || user.roles.includes('Customer')),
   );
@@ -88,6 +90,19 @@ export default function PortalProfile() {
       toast.error(error instanceof Error ? error.message : 'Unable to update password.');
     } finally {
       setIsSavingPassword(false);
+    }
+  };
+
+  const sendPasswordReset = async () => {
+    if (!user?.email) return;
+    setIsSendingReset(true);
+    try {
+      await forgotPassword({ email: user.email });
+      toast.success('Password reset email sent. Check your inbox.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to send password reset email.');
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
@@ -241,7 +256,7 @@ export default function PortalProfile() {
           {isSecurityOpen && (
             <div className="mt-6 max-w-md space-y-4 border-t border-border pt-6">
               <div>
-                <label className="block text-sm font-medium text-text mb-1">Current Password</label>
+                <label className="block text-sm font-medium text-text mb-1">Current Password <span className="text-error" aria-hidden="true">*</span></label>
                 <PasswordInput
                   value={currentPassword}
                   onChange={(event) => setCurrentPassword(event.target.value)}
@@ -250,7 +265,7 @@ export default function PortalProfile() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-text mb-1">New Password</label>
+                <label className="block text-sm font-medium text-text mb-1">New Password <span className="text-error" aria-hidden="true">*</span></label>
                 <PasswordInput
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
@@ -259,7 +274,7 @@ export default function PortalProfile() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-text mb-1">Confirm New Password</label>
+                <label className="block text-sm font-medium text-text mb-1">Confirm New Password <span className="text-error" aria-hidden="true">*</span></label>
                 <PasswordInput
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
@@ -280,6 +295,12 @@ export default function PortalProfile() {
                   onClick={() => setIsSecurityOpen(false)}
                 >
                   Cancel
+                </Button>
+              </div>
+              <div className="border-t border-border pt-4">
+                <p className="mb-2 text-xs text-text-muted">Can&apos;t remember your current password?</p>
+                <Button type="button" variant="outline" onClick={() => void sendPasswordReset()} disabled={isSendingReset}>
+                  {isSendingReset ? 'Sending reset email…' : 'Send password reset email'}
                 </Button>
               </div>
             </div>

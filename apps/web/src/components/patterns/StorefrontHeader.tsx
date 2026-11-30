@@ -84,6 +84,7 @@ export function StorefrontHeader() {
 
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
   const accountHref = user ? getUserHome(user) : '/auth/login';
+  const isProfileActive = pathname?.startsWith('/portal/profile');
 
   const handleSignOut = async () => {
     try {
@@ -261,8 +262,8 @@ export function StorefrontHeader() {
 
             {isLoggedIn ? (
               <div className="hidden md:flex items-center gap-1">
-                <Link href={accountHref} className="flex items-center gap-2 p-1.5 pr-4 border border-border hover:border-brand-500 transition-colors hover:shadow-sm">
-                  <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 text-xs font-bold">
+                <Link href={accountHref} className={`flex items-center gap-2 p-1.5 pr-4 border transition-colors hover:shadow-sm ${isProfileActive ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-100' : 'border-border hover:border-brand-500'}`}>
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${isProfileActive ? 'bg-brand-600 text-white' : 'bg-brand-100 text-brand-700'}`}>
                     {user?.name?.[0] || 'J'}{user?.name?.[1] || 'D'}
                   </div>
                   <span className="text-sm font-bold text-text uppercase tracking-wide">{user?.name || 'User'}</span>

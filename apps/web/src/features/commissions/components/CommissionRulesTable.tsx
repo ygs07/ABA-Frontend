@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Edit3, Loader2, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuthStore } from '@/features/auth/store';
 import { getCommissionRules, setCommissionPlanStatus } from '../api';
 
@@ -16,6 +19,8 @@ const triggerLabels: Record<string, string> = {
 };
 
 export function CommissionRulesTable() {
+  const router = useRouter();
+  const [pendingAction, setPendingAction] = useState<'edit' | 'status' | null>(null);
   const userType = useAuthStore((state) => state.user?.userType ?? state.activeRole);
   const canManageRules = userType === 'Admin' || userType === 'Super Admin';
   const queryClient = useQueryClient();
@@ -64,15 +69,13 @@ export function CommissionRulesTable() {
                 variant="outline"
                 size="sm"
                 loading={statusMutation.isPending}
-                onClick={() => statusMutation.mutate({ id: rule.id, isActive: !rule.is_active })}
+                onClick={() => setPendingAction('status')}
               >
                 {rule.is_active ? 'Deactivate' : 'Activate'}
               </Button>
-              <Button size="sm" asChild>
-                <Link href={`/erp/commissions/rules/${rule.id}`}>
+              <Button size="sm" onClick={() => setPendingAction('edit')}>
                   <Edit3 className="mr-1.5 h-3.5 w-3.5" />
                   Update configuration
-                </Link>
               </Button>
             </div>
           )}
@@ -83,6 +86,31 @@ export function CommissionRulesTable() {
           <Metric label="Beneficiaries" value="Company · Shareholders · Users" />
         </dl>
       </section>
+      <Dialog open={pendingAction !== null} onOpenChange={(open) => !open && setPendingAction(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{pendingAction === 'status' ? `${rule.is_active ? 'Deactivate' : 'Activate'} commission rule?` : 'Update commission rule?'}</DialogTitle>
+            <DialogDescription>
+              {pendingAction === 'status'
+                ? 'Changing the rule status affects whether future qualifying orders can create commission entries. Existing entries are not changed.'
+                : 'Changes apply to future qualifying orders. Existing commission entries remain immutable.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingAction(null)}>Cancel</Button>
+            <Button
+              variant={pendingAction === 'status' && rule.is_active ? 'destructive' : 'primary'}
+              loading={statusMutation.isPending}
+              onClick={() => {
+                if (pendingAction === 'edit') router.push(`/erp/commissions/rules/${rule.id}`);
+                else statusMutation.mutate({ id: rule.id, isActive: !rule.is_active }, { onSuccess: () => setPendingAction(null) });
+              }}
+            >
+              {pendingAction === 'edit' ? 'Continue to update' : rule.is_active ? 'Deactivate rule' : 'Activate rule'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <section className="rounded-xl border border-border bg-surface p-6">
         <div className="mb-4 flex items-center gap-2">

@@ -134,7 +134,11 @@ export type CommissionRuleInput = {
   networkLevels?: number;
   levelRates?: Array<{
     level: number;
-    /** Legacy network allocation; retained for existing rules. */
+    commissionPercentage?: number;
+    companyPercentage?: number;
+    shareholdersPercentage?: number;
+    usersPercentage?: number;
+    /** Legacy fields retained only while existing rules are migrated. */
     percentageAmount?: number;
     systemPercentageAmount?: number;
     merchantPercentageAmount?: number;
@@ -177,14 +181,19 @@ export type CommissionSimulation = {
   minimumOrderValue: number;
   levels: Array<{
     level: number;
-    networkRate: number | null;
-    systemRate: number | null;
-    networkAmount: number;
-    platformAmount: number;
+    commissionPoolRate: number | null;
+    commissionPool: number;
+    companyPercentage: number;
+    shareholdersPercentage: number;
+    usersPercentage: number;
+    companyAmount: number;
+    shareholdersAmount: number;
+    usersAmount: number;
     amount: number;
   }>;
-  totalNetworkCommission: number;
-  totalPlatformCommission: number;
+  totalCompanyCommission: number;
+  totalShareholdersCommission: number;
+  totalUsersCommission: number;
   totalCommission: number;
 };
 
@@ -209,6 +218,10 @@ export type BackendCommissionRule = {
   network_levels: number;
   level_rates: Array<{
     level: number;
+    commissionPercentage?: number;
+    companyPercentage?: number;
+    shareholdersPercentage?: number;
+    usersPercentage?: number;
     percentageAmount: number;
     systemPercentageAmount?: number;
     merchantPercentageAmount?: number;

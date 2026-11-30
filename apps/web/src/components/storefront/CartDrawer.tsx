@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button';
 import { AmountText } from '@/components/patterns/AmountText';
 import { useCartStore } from '@/features/cart/store';
 import { getCartAvailability } from '@/features/cart/api';
+import { useAuthStore } from '@/features/auth/store';
+import { CheckoutLoginModal } from './CheckoutLoginModal';
 import { MOTION_EASE } from '@/lib/motion';
 
 interface CartDrawerProps {
@@ -26,11 +28,17 @@ interface CartDrawerProps {
 export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
   const router = useRouter();
   const [validating, setValidating] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { items, subtotal, updateQuantity, removeFromCart, isSyncing } =
     useCartStore();
   const totalItems = useCartStore((state) => state.getTotalItems());
 
   const handleCheckout = async () => {
+    if (!isAuthenticated) {
+      setIsLoginModalOpen(true);
+      return;
+    }
     setValidating(true);
     try {
       const availability = await getCartAvailability();
@@ -208,6 +216,10 @@ export function CartDrawer({ open, onOpenChange }: CartDrawerProps) {
           </>
         )}
       </SheetContent>
+      <CheckoutLoginModal
+        open={isLoginModalOpen}
+        onOpenChange={setIsLoginModalOpen}
+      />
     </Sheet>
   );
 }

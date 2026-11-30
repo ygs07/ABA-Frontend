@@ -33,6 +33,7 @@ import { CheckoutSummarySidebar } from '@/features/checkout/components/CheckoutS
 import { useAuthStore } from '@/features/auth/store';
 import { NIGERIAN_STATES } from '@/lib/constants/nigeria';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { CheckoutLoginModal } from '@/components/storefront/CheckoutLoginModal';
 
 const CHECKOUT_STORAGE_KEY = 'aba_checkout_state';
 
@@ -51,8 +52,10 @@ function CheckoutContent() {
 
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const clearCart = useCartStore((state) => state.clearCart);
+  const syncWithServer = useCartStore((state) => state.syncWithServer);
 
   const hasRestoredRef = useRef(false);
   const hasRedirectedEmptyCartRef = useRef(false);
@@ -124,11 +127,14 @@ function CheckoutContent() {
 
     queryFn: async () => {
 
+      await syncWithServer();
+
       const res = await getCart();
 
       return res.data;
 
-    }
+    },
+    enabled: Boolean(user),
 
   });
 
@@ -444,6 +450,10 @@ function CheckoutContent() {
     toast.info('Your cart is empty. Add items before proceeding to checkout.');
     router.replace('/cart');
   }, [isCartEmpty, processMutation.isPending, processMutation.isSuccess, router]);
+
+  if (!isAuthenticated) {
+    return <CheckoutLoginModal open onOpenChange={(open) => !open && router.push('/cart')} />;
+  }
 
   if (isCartLoading || isSessionLoading || isWalletLoading || isAddressesLoading || isCartEmpty) {
 
@@ -964,6 +974,7 @@ function CheckoutContent() {
           appliedReferral={appliedReferral}
           onApplyReferral={setAppliedReferral}
           onClearSearchResults={() => setSearchResults([])}
+          showReferral={step === 5}
         />
 
       </div>
