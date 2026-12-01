@@ -12,6 +12,9 @@ export const productVariantSchema = z.object({
 export const createProductSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(120),
   type: z.enum(['Finished good', 'Raw material', 'Service', 'Bundle']),
+  condition: z.coerce.number().int().refine((value) => value === 1 || value === 2, {
+    message: 'Select either Brand New or Used',
+  }).default(1),
   categoryId: z
     .string()
     .min(1, 'Category is required')

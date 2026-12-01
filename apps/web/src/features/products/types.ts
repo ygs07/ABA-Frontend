@@ -3,6 +3,7 @@ import { Merchant } from "../merchants/types";
 
 export type ProductType = 'Finished good' | 'Raw material' | 'Service' | 'Bundle';
 export type ProductStatus = 'Draft' | 'Active' | 'Archived';
+export type ProductCondition = 1 | 2;
 
 export interface ProductVariantAttribute {
   name: string;
@@ -45,6 +46,8 @@ export interface PublicProduct {
   categoryName: string;
   brand?: string;
   description?: string;
+  /** 1 = Brand New, 2 = Used. */
+  condition?: ProductCondition;
   status: ProductStatus;
   images: string[];
   price: number;
@@ -70,6 +73,8 @@ export interface Product {
   subcategoryName?: string;
   brand?: string;
   description?: string;
+  /** 1 = Brand New, 2 = Used. */
+  condition?: ProductCondition;
   unitOfMeasure: string;
   barcode?: string;
   status: ProductStatus;

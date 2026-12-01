@@ -31,6 +31,7 @@ export default function NewProductPage() {
     resolver: zodResolver(createProductSchema) as Resolver<CreateProductInput>,
     defaultValues: {
       type: 'Finished good',
+      condition: 1,
       status: 'Draft',
       cost: 0,
       sellingPrice: 0,
@@ -79,7 +80,7 @@ export default function NewProductPage() {
             <h3 className="font-medium text-lg">Basic Information</h3>
           </div>
           <div className="p-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Product Type <span className="text-error">*</span></label>
                 <select {...register('type')} className="w-full flex h-10 rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none">
@@ -95,6 +96,14 @@ export default function NewProductPage() {
                   <option value="Draft">Draft</option>
                   <option value="Active">Active</option>
                 </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Condition <span className="text-error">*</span></label>
+                <select {...register('condition', { valueAsNumber: true })} className="w-full flex h-10 rounded-md border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none">
+                  <option value={1}>Brand New</option>
+                  <option value={2}>Used</option>
+                </select>
+                {errors.condition?.message && <p className="text-sm text-error">{errors.condition.message}</p>}
               </div>
             </div>
 

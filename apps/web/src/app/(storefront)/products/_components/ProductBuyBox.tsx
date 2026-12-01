@@ -70,10 +70,10 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
       {/* 1. Title */}
       <div className="flex justify-between items-start gap-4 mb-3">
         <h1 className="text-2xl font-bold text-text tracking-tight">{product.name}</h1>
-        <ShareMenu
+        {/* <ShareMenu
           url={`/products/${product.id}${selectedVariant ? `?color=${selectedVariant.attributes?.find(a => a.name.toLowerCase() === 'color' || a.name.toLowerCase() === 'colour')?.value}` : ''}`}
           title={product.name} text={''}
-        />
+        /> */}
       </div>
 
       {/* Reviews & Rating Summary */}
@@ -98,8 +98,7 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
             {product.merchant?.name || 'Unknown Seller'}
           </div>
           <div className="text-xs text-text-muted mt-0.5 truncate flex items-center gap-1">
-            <span>99.9% positive</span>
-            <span>&middot;</span>
+
             <a
               href="#reviews"
               onClick={(e) => {
@@ -140,7 +139,7 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
       <div className="flex gap-4 text-sm mb-6 pb-6 border-b border-border">
         <span className="text-text-muted w-20">Condition:</span>
         <div className="font-medium text-text">
-          New <span className="text-text-muted font-normal italic ml-1">&quot;Brand new, sealed&quot;</span>
+          {product.condition === 2 ? 'Used' : 'Brand New'}
         </div>
       </div>
 

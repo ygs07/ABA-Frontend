@@ -28,6 +28,7 @@ type BackendProduct = {
   base_selling_price?: string | number | null;
   base_unit_of_measurement?: string | null;
   type?: Product['type'] | null;
+  condition?: number | null;
   reorder_level?: number;
   reorder_quantity?: number;
   is_active: boolean;
@@ -112,6 +113,7 @@ export function toProduct(product: BackendProduct): Product {
     subcategoryName: product.subcategory?.name,
     brand: typeof product.brand === 'string' ? product.brand : product.brand?.name,
     description: product.description ?? undefined,
+    condition: product.condition === 2 ? 2 : 1,
     unitOfMeasure: product.base_unit_of_measurement ?? 'unit',
     status: product.is_active ? 'Active' : 'Draft',
     images: (product.images ?? []).map((image) =>
@@ -192,6 +194,7 @@ export const getProductById = async (id: string): Promise<Product> => {
 export type UpdateProductInput = {
   name: string;
   description?: string;
+  condition: 1 | 2;
   baseCostPrice: number;
   baseSellingPrice: number;
   baseUnitOfMeasurement: string;
@@ -214,6 +217,7 @@ export const updateProduct = async (id: string, input: UpdateProductInput): Prom
     body: JSON.stringify({
       name: input.name,
       description: input.description || undefined,
+      condition: input.condition,
       baseCostPrice: String(input.baseCostPrice),
       baseSellingPrice: String(input.baseSellingPrice),
       baseUnitOfMeasurement: input.baseUnitOfMeasurement,
@@ -294,6 +298,7 @@ export const createProduct = async (data: CreateProductInput): Promise<Product> 
     formData.append('baseSellingPrice', String(data.sellingPrice));
     formData.append('baseUnitOfMeasurement', data.unitOfMeasure);
     formData.append('type', String(productTypeMap[data.type]));
+    formData.append('condition', String(data.condition));
     formData.append('reorderLevel', String(data.reorderLevel));
     formData.append('reorderQuantity', String(data.reorderQuantity));
 

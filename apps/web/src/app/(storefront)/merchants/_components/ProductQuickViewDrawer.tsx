@@ -27,12 +27,18 @@ interface ProductQuickViewDrawerProps {
 export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuickViewDrawerProps) {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
 
   if (!product) return null;
 
   const images = product.images?.length > 0 ? product.images : ['https://placehold.co/400x400?text=No+Image'];
+  const selectedVariant = product.variants.find((variant) => variant.id === selectedVariantId)
+    ?? product.variants.find((variant) => variant.isActive && variant.stockCount > 0)
+    ?? product.variants[0];
+  const availableStock = selectedVariant?.stockCount ?? product.totalStock;
+  const activePrice = selectedVariant?.price ?? product.price;
 
-  const increase = () => setQuantity(q => q + 1);
+  const increase = () => setQuantity((current) => Math.min(current + 1, Math.max(1, availableStock)));
   const decrease = () => setQuantity(q => (q > 1 ? q - 1 : 1));
 
   const { addToCart, isSyncing } = useCartStore();
@@ -49,10 +55,11 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
     const cartItem: Omit<CartItem, 'id'> = {
       productId: product.id || product.slug!,
       productName: product.name,
-      productImage: (product.images?.[0] ?? ''),
+      productVariantId: selectedVariant?.id,
+      productImage: (selectedVariant?.images?.[0] ?? product.images?.[0] ?? ''),
       merchantId: product.merchant?.id || 'unknown',
       merchantName: product.merchant?.name || 'Unknown Merchant',
-      price: product.price || product.sellingPrice || 0,
+      price: activePrice || product.sellingPrice || 0,
       quantity,
     };
 
@@ -94,8 +101,8 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
           <div>
             <h2 className="text-xl font-semibold text-text mb-2">{product.name}</h2>
             <div className="flex items-baseline gap-2 mb-4">
-              <span className="text-2xl font-bold text-brand-700"><AmountText amountInKobo={product.price} /></span>
-              {product.originalPrice && product.originalPrice > product.price && (
+              <span className="text-2xl font-bold text-brand-700"><AmountText amountInKobo={activePrice} /></span>
+              {product.originalPrice && product.originalPrice > activePrice && (
                 <span className="text-sm text-text-muted line-through">₦{product.originalPrice.toLocaleString()}</span>
               )}
             </div>
@@ -103,14 +110,19 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
               {product.description || 'No description available for this product.'}
             </p>
 
-            {/* Variants / Color Placeholders */}
-            {product.hasVariants && (
+            {product.variants.length > 0 && (
               <div className="mb-4">
                 <span className="text-sm font-medium block mb-2">Options</span>
-                <div className="flex gap-2">
-                  <span className="w-8 h-8 rounded-full bg-slate-800 border-2 border-white ring-2 ring-slate-800"></span>
-                  <span className="w-8 h-8 rounded-full bg-red-800 border-2 border-transparent"></span>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants.map((variant) => {
+                    const isSelected = selectedVariant?.id === variant.id;
+                    const unavailable = !variant.isActive || variant.stockCount < 1;
+                    return <button key={variant.id} type="button" disabled={unavailable} onClick={() => { setSelectedVariantId(variant.id); setQuantity(1); }} className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${isSelected ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-border hover:border-brand-400'} ${unavailable ? 'cursor-not-allowed opacity-50 line-through' : ''}`}>
+                      {variant.name}
+                    </button>;
+                  })}
                 </div>
+                {selectedVariant && <p className="mt-2 text-xs text-text-muted">{selectedVariant.stockCount} available</p>}
               </div>
             )}
 
@@ -124,7 +136,7 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
                 <div className="h-9 px-4 flex items-center justify-center border-y border-border text-sm font-medium min-w-[3rem]">
                   {quantity}
                 </div>
-                <Button variant="outline" size="icon" onClick={increase} className="h-9 w-9 rounded-l-none">
+                <Button variant="outline" size="icon" onClick={increase} disabled={quantity >= availableStock} className="h-9 w-9 rounded-l-none">
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
@@ -132,7 +144,7 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
 
             {/* Actions */}
             <div className="space-y-3">
-              <Button disabled={loading} onClick={handleAddToCart} className="w-full bg-brand-600 hover:bg-brand-700">
+              <Button disabled={loading || isSyncing || availableStock < 1} onClick={handleAddToCart} className="w-full bg-brand-600 hover:bg-brand-700">
                 <ShoppingCart className="w-4 h-4 mr-2" /> Add to Cart
               </Button>
               <Button asChild variant="outline" className="w-full">
