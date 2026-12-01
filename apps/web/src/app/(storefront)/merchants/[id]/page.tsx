@@ -122,7 +122,7 @@ function MerchantProfileContent({ params }: { params: Promise<{ id: string }> })
               {/* Sidebar: Categories & Credibility */}
               <div className="hidden lg:block lg:col-span-1 space-y-6">
                 <StoreCategoryMenu products={allProducts} />
-                <SellerCredibilityPanel merchant={merchant} />
+                {/* <SellerCredibilityPanel merchant={merchant} /> */}
               </div>
 
               {/* Main Products Area */}
@@ -199,7 +199,7 @@ function MerchantProfileContent({ params }: { params: Promise<{ id: string }> })
                 </div>
 
                 <div className="md:hidden">
-                  <SellerCredibilityPanel merchant={merchant} />
+                  {/* <SellerCredibilityPanel merchant={merchant} /> */}
                 </div>
               </div>
             </div>
