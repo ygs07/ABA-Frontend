@@ -1,12 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Search, ShieldCheck } from 'lucide-react';
+import { ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Button } from '@/components/ui/button';
 import { AmountText } from '@/components/patterns/AmountText';
-import type { ReferralCandidate } from '@/features/checkout/api';
-import { SPRING_SNAPPY } from '@/lib/motion';
 
 interface CartSummaryItem {
   id: string;
@@ -22,15 +19,6 @@ interface CheckoutSummarySidebarProps {
   deliveryFee: number;
   shoppingCreditApplied: number;
   checkoutTotal: number;
-  referralInput: string;
-  onReferralInputChange: (val: string) => void;
-  searchResults: ReferralCandidate[];
-  selectedReferral: ReferralCandidate | null;
-  onSelectReferral: (user: ReferralCandidate | null) => void;
-  appliedReferral: { code: string; name: string } | null;
-  onApplyReferral: (ref: { code: string; name: string } | null) => void;
-  onClearSearchResults: () => void;
-  showReferral?: boolean;
 }
 
 export function CheckoutSummarySidebar({
@@ -39,15 +27,6 @@ export function CheckoutSummarySidebar({
   deliveryFee,
   shoppingCreditApplied,
   checkoutTotal,
-  referralInput,
-  onReferralInputChange,
-  searchResults,
-  selectedReferral,
-  onSelectReferral,
-  appliedReferral,
-  onApplyReferral,
-  onClearSearchResults,
-  showReferral = false,
 }: CheckoutSummarySidebarProps) {
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
@@ -91,95 +70,6 @@ export function CheckoutSummarySidebar({
             </div>
           ))}
         </div>
-
-        {/* Referral Section */}
-        {showReferral && <div className="mb-6 border-t border-border pt-4">
-          <h3 className="text-sm font-semibold mb-2">Referred by someone?</h3>
-          {appliedReferral ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={SPRING_SNAPPY}
-              className="flex items-center justify-between bg-success-light/30 border border-success-main/30 rounded p-3 text-sm"
-            >
-              <div>
-                <span className="text-success-dark font-medium flex items-center gap-1">
-                  <Check className="w-4 h-4" /> Referral applied
-                </span>
-                <span className="text-success-dark/80 text-xs">Supporting {appliedReferral.name}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => onApplyReferral(null)}
-                className="text-success-dark hover:text-success-dark/70 font-medium text-xs"
-              >
-                Remove
-              </button>
-            </motion.div>
-          ) : (
-            <div className="flex flex-col gap-2 relative">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                <input
-                  type="text"
-                  placeholder="enter Aba, Emeka, Sarah"
-                  value={referralInput}
-                  onChange={(e) => onReferralInputChange(e.target.value)}
-                  className="w-full h-10 pl-9 pr-3 rounded-md border border-border bg-white text-sm focus:ring-2 focus:ring-brand-500 outline-none"
-                />
-              </div>
-
-              {searchResults.length > 0 && (
-                <div className="absolute top-11 left-0 w-full bg-white border border-border rounded-md shadow-lg z-20 max-h-60 overflow-y-auto">
-                  {searchResults.map((u) => (
-                    <button
-                      type="button"
-                      key={u.customerId}
-                      className="w-full text-left flex items-center gap-3 p-3 border-b border-border last:border-0 hover:bg-surface-1 cursor-pointer transition-colors"
-                      onClick={() => {
-                        onSelectReferral(u);
-                        onClearSearchResults();
-                      }}
-                    >
-                      <div className="flex-1 overflow-hidden">
-                        <p className="font-medium text-sm text-text truncate">{u.name}</p>
-                        <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-                          <span>{u.username ? `@${u.username}` : 'Customer'}</span>
-                          <span>•</span>
-                          <span className="font-mono">{u.referralCode}</span>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {selectedReferral && (
-                <div className="flex items-center justify-between rounded border border-brand-200 bg-brand-50 p-3 text-sm">
-                  <span>Use <strong>{selectedReferral.name}</strong>&apos;s referral code?</span>
-                  <div className="flex gap-2">
-                    <Button type="button" size="sm" variant="outline" onClick={() => onSelectReferral(null)}>Cancel</Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => {
-                        onApplyReferral({ code: selectedReferral.referralCode, name: selectedReferral.name });
-                        onSelectReferral(null);
-                        onReferralInputChange('');
-                        onClearSearchResults();
-                      }}
-                    >
-                      Confirm
-                    </Button>
-                  </div>
-                </div>
-              )}
-              <p className="text-xs text-text-muted">
-                Search by referral code or username, then confirm the customer who referred you.
-              </p>
-            </div>
-          )}
-        </div>}
 
         <div className="space-y-3 text-sm mb-6 border-t border-border pt-4">
           <div className="flex justify-between">

@@ -164,12 +164,12 @@ function CheckoutContent() {
   );
 
   const goToStep = useCallback((newStep: number) => {
-    let target = Math.max(1, Math.min(newStep, 5));
+    let target = Math.max(1, Math.min(newStep, 6));
     if (target >= 3 && !hasValidAddress) {
       target = 2;
     }
-    if (target >= 5 && paymentMethod === 'wallet' && hasInsufficientWallet) {
-      target = 4;
+    if (target >= 6 && paymentMethod === 'wallet' && hasInsufficientWallet) {
+      target = 5;
     }
     setStep(target);
     updateUrlStep(target);
@@ -232,9 +232,9 @@ function CheckoutContent() {
     const parsedStep = stepParam ? parseInt(stepParam, 10) : null;
     let candidateStep = 1;
 
-    if (parsedStep && parsedStep >= 1 && parsedStep <= 5) {
+    if (parsedStep && parsedStep >= 1 && parsedStep <= 6) {
       candidateStep = parsedStep;
-    } else if (savedState?.step && savedState.step >= 1 && savedState.step <= 5) {
+    } else if (savedState?.step && savedState.step >= 1 && savedState.step <= 6) {
       candidateStep = savedState.step;
     }
 
@@ -249,8 +249,8 @@ function CheckoutContent() {
       validatedStep = 2;
     }
     const effectivePayment = savedState?.paymentMethod ?? paymentMethod;
-    if (validatedStep >= 5 && effectivePayment === 'wallet' && hasInsufficientWallet) {
-      validatedStep = 4;
+    if (validatedStep >= 6 && effectivePayment === 'wallet' && hasInsufficientWallet) {
+      validatedStep = 5;
     }
 
     queueMicrotask(() => {
@@ -289,7 +289,7 @@ function CheckoutContent() {
       const stepParam = urlParams.get('step');
       if (stepParam) {
         const parsed = parseInt(stepParam, 10);
-        if (parsed >= 1 && parsed <= 5) {
+        if (parsed >= 1 && parsed <= 6) {
           goToStep(parsed);
         }
       }
@@ -421,7 +421,7 @@ function CheckoutContent() {
           onClick: () => window.open('/portal/wallet', '_blank'),
         },
       });
-      goToStep(4);
+      goToStep(5);
       return;
     }
     processMutation.mutate();
@@ -435,9 +435,11 @@ function CheckoutContent() {
 
     { num: 3, title: 'Delivery Method' },
 
-    { num: 4, title: 'Payment' },
+    { num: 4, title: 'Referral' },
 
-    { num: 5, title: 'Review' },
+    { num: 5, title: 'Payment' },
+
+    { num: 6, title: 'Review' },
 
   ];
 
@@ -748,18 +750,86 @@ function CheckoutContent() {
 
                   <Button variant="outline" onClick={prevStep}>Back</Button>
 
-                  <Button onClick={nextStep} size="lg">Continue to Payment</Button>
+                  <Button onClick={nextStep} size="lg">Continue to Referral</Button>
 
                 </div>
             </CheckoutSection>
 
-            {/* STEP 4: Payment */}
+            {/* STEP 4: Referral */}
             <CheckoutSection
               stepNumber={4}
               currentStep={step}
+              title="Referred by someone?"
+              summary={appliedReferral ? `Referred by ${appliedReferral.name}` : 'No referral selected'}
+              onEdit={() => goToStep(4)}
+            >
+                <div className="space-y-4">
+                  <p className="text-sm text-text-muted">
+                    If someone referred you to BuyNaija, search for their referral code or username and confirm the right person.
+                  </p>
+                  {appliedReferral ? (
+                    <div className="flex items-center justify-between rounded-lg border border-success-main/30 bg-success-light/30 p-4 text-sm">
+                      <div>
+                        <p className="font-medium text-success-dark">Referral applied</p>
+                        <p className="mt-1 text-xs text-success-dark/80">You were referred by {appliedReferral.name} ({appliedReferral.code}).</p>
+                      </div>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setAppliedReferral(null)}>Remove</Button>
+                    </div>
+                  ) : (
+                    <div className="relative max-w-xl">
+                      <label className="mb-1 block text-sm font-medium text-text" htmlFor="referral-lookup">Referral code or username</label>
+                      <input
+                        id="referral-lookup"
+                        type="text"
+                        value={referralInput}
+                        onChange={(event) => {
+                          setReferralInput(event.target.value);
+                          setSelectedReferral(null);
+                          if (event.target.value.trim().length < 2) setSearchResults([]);
+                        }}
+                        placeholder="e.g. BNG-ADA-123 or ada"
+                        className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                      {searchResults.length > 0 && (
+                        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border border-border bg-white shadow-lg">
+                          {searchResults.map((candidate) => (
+                            <button
+                              key={candidate.customerId}
+                              type="button"
+                              onClick={() => { setSelectedReferral(candidate); setSearchResults([]); }}
+                              className="block w-full border-b border-border p-3 text-left last:border-0 hover:bg-surface-1"
+                            >
+                              <span className="block text-sm font-medium text-text">{candidate.name}</span>
+                              <span className="mt-0.5 block text-xs text-text-muted">{candidate.username ? `@${candidate.username} · ` : ''}{candidate.referralCode}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {selectedReferral && (
+                        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm">
+                          <span>Use <strong>{selectedReferral.name}</strong>&apos;s referral code?</span>
+                          <div className="flex shrink-0 gap-2">
+                            <Button type="button" size="sm" variant="outline" onClick={() => setSelectedReferral(null)}>Cancel</Button>
+                            <Button type="button" size="sm" onClick={() => { setAppliedReferral({ code: selectedReferral.referralCode, name: selectedReferral.name }); setSelectedReferral(null); setReferralInput(''); setSearchResults([]); }}>Confirm</Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div className="mt-8 flex justify-between">
+                  <Button variant="outline" onClick={prevStep}>Back</Button>
+                  <Button onClick={nextStep} size="lg">Continue to Payment</Button>
+                </div>
+            </CheckoutSection>
+
+            {/* STEP 5: Payment */}
+            <CheckoutSection
+              stepNumber={5}
+              currentStep={step}
               title="Payment Method"
               summary={paymentMethod === 'card' ? 'Pay with Paystack' : `${brand.shortName} Wallet`}
-              onEdit={() => goToStep(4)}
+              onEdit={() => goToStep(5)}
             >
 
                 <div className="space-y-4">
@@ -866,9 +936,9 @@ function CheckoutContent() {
                 </div>
             </CheckoutSection>
 
-            {/* STEP 5: Review */}
+            {/* STEP 6: Review */}
             <CheckoutSection
-              stepNumber={5}
+              stepNumber={6}
               currentStep={step}
               title="Review Your Order"
             >
@@ -907,7 +977,7 @@ function CheckoutContent() {
 
                       <h3 className="font-semibold text-text">Payment & Delivery</h3>
 
-                      <button onClick={() => goToStep(3)} className="text-xs text-brand-600 hover:underline">Edit</button>
+                      <button onClick={() => goToStep(5)} className="text-xs text-brand-600 hover:underline">Edit</button>
 
                     </div>
 
@@ -915,6 +985,19 @@ function CheckoutContent() {
 
                     <p className="text-sm text-text-muted">Shipping: {deliveryMethod === 2 ? 'Express Delivery' : 'Standard Delivery'} (<AmountText amountInKobo={deliveryFee} />)</p>
 
+                  </div>
+
+                  <div className="bg-surface-1 p-4 rounded-lg border border-border">
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="font-semibold text-text">Referral</h3>
+                      <button onClick={() => goToStep(4)} className="text-xs text-brand-600 hover:underline">Edit</button>
+                    </div>
+                    {appliedReferral ? (
+                      <>
+                        <p className="text-sm font-medium text-text">Referred by {appliedReferral.name}</p>
+                        <p className="text-sm text-text-muted">{appliedReferral.code}</p>
+                      </>
+                    ) : <p className="text-sm text-text-muted">No referrer selected.</p>}
                   </div>
 
                 </div>
@@ -960,21 +1043,6 @@ function CheckoutContent() {
           deliveryFee={deliveryFee}
           shoppingCreditApplied={shoppingCreditApplied}
           checkoutTotal={checkoutTotal}
-          referralInput={referralInput}
-          onReferralInputChange={(value) => {
-            setReferralInput(value);
-            setSelectedReferral(null);
-            if (value.trim().length < 2) {
-              setSearchResults([]);
-            }
-          }}
-          searchResults={searchResults}
-          selectedReferral={selectedReferral}
-          onSelectReferral={setSelectedReferral}
-          appliedReferral={appliedReferral}
-          onApplyReferral={setAppliedReferral}
-          onClearSearchResults={() => setSearchResults([])}
-          showReferral={step === 5}
         />
 
       </div>
