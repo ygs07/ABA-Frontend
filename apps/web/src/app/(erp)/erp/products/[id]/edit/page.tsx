@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { createProductVariant, CreateProductVariantInput, getProductById, updateProduct, UpdateProductInput } from '@/features/products/api/products.api';
 import { Product, ProductVariant } from '@/features/products/types';
 import { toast } from 'sonner';
+import { VARIANT_COLOURS, VARIANT_SIZE_UNITS } from '@/features/products/variant-attribute-options';
 
 function toInput(product: Product): UpdateProductInput {
   return {
@@ -31,7 +32,7 @@ export default function EditProductPage() {
   const id = params.id as string;
   const [values, setValues] = useState<UpdateProductInput | null>(null);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
-  const [newVariant, setNewVariant] = useState<CreateProductVariantInput>({ name: '', sku: '', barcode: '', size: '', color: '', price: 0, costPrice: 0, isActive: true });
+  const [newVariant, setNewVariant] = useState<CreateProductVariantInput>({ name: '', sku: '', barcode: '', sizeUnit: '', size: '', color: '', price: 0, costPrice: 0, isActive: true });
   const [isSaving, setIsSaving] = useState(false);
   const [isAddingVariant, setIsAddingVariant] = useState(false);
 
@@ -58,7 +59,7 @@ export default function EditProductPage() {
     try {
       const variant = await createProductVariant(id, newVariant);
       setVariants((current) => [...current, variant]);
-      setNewVariant({ name: '', sku: '', barcode: '', size: '', color: '', price: 0, costPrice: 0, isActive: true });
+      setNewVariant({ name: '', sku: '', barcode: '', sizeUnit: '', size: '', color: '', price: 0, costPrice: 0, isActive: true });
       toast.success('Variant added.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to add variant.');
@@ -98,8 +99,9 @@ export default function EditProductPage() {
       <form onSubmit={addVariant} className="grid gap-4 rounded-lg border border-dashed border-border bg-surface-2 p-4 md:grid-cols-2">
         <label className="text-sm font-medium">Variant name<Input required placeholder="e.g. Large / Blue" value={newVariant.name} onChange={(event) => updateNewVariant('name', event.target.value)} className="mt-1" /></label>
         <label className="text-sm font-medium">SKU <span className="font-normal text-text-muted">(optional)</span><Input placeholder="Generated when blank" value={newVariant.sku ?? ''} onChange={(event) => updateNewVariant('sku', event.target.value)} className="mt-1" /></label>
+        <label className="text-sm font-medium">Unit of Measurement <span className="font-normal text-text-muted">(optional)</span><select value={newVariant.sizeUnit ?? ''} onChange={(event) => updateNewVariant('sizeUnit', event.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"><option value="">Select unit</option>{VARIANT_SIZE_UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}</select></label>
         <label className="text-sm font-medium">Size <span className="font-normal text-text-muted">(optional)</span><Input placeholder="e.g. Large" value={newVariant.size ?? ''} onChange={(event) => updateNewVariant('size', event.target.value)} className="mt-1" /></label>
-        <label className="text-sm font-medium">Colour <span className="font-normal text-text-muted">(optional)</span><Input placeholder="e.g. Red" value={newVariant.color ?? ''} onChange={(event) => updateNewVariant('color', event.target.value)} className="mt-1" /></label>
+        <label className="text-sm font-medium">Colour <span className="font-normal text-text-muted">(optional)</span><select value={newVariant.color ?? ''} onChange={(event) => updateNewVariant('color', event.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"><option value="">Select colour</option>{VARIANT_COLOURS.map((colour) => <option key={colour} value={colour}>{colour}</option>)}</select></label>
         <label className="text-sm font-medium">Barcode <span className="font-normal text-text-muted">(optional)</span><Input value={newVariant.barcode ?? ''} onChange={(event) => updateNewVariant('barcode', event.target.value)} className="mt-1" /></label>
         <label className="text-sm font-medium">Selling price (₦)<Input required type="number" min="0" step="0.01" value={newVariant.price} onChange={(event) => updateNewVariant('price', Number(event.target.value))} className="mt-1" /></label>
         <label className="text-sm font-medium">Cost price (₦) <span className="font-normal text-text-muted">(optional)</span><Input type="number" min="0" step="0.01" value={newVariant.costPrice ?? ''} onChange={(event) => updateNewVariant('costPrice', event.target.value === '' ? undefined : Number(event.target.value))} className="mt-1" /></label>

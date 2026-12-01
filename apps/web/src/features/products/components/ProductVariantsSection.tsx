@@ -5,6 +5,7 @@ import { UseFormRegister, Control, useFieldArray } from 'react-hook-form';
 import { CreateProductInput } from '../schemas';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { VARIANT_COLOURS, VARIANT_SIZE_UNITS } from '../variant-attribute-options';
 
 interface ProductVariantsSectionProps {
   type: string;
@@ -52,10 +53,17 @@ export function ProductVariantsSection({
               className="flex gap-4 items-start p-4 border border-border rounded-lg bg-surface-2/30"
             >
               <div className="flex-1 space-y-4">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                   <div className="space-y-2">
                     <label className="text-xs font-medium">Variant Name</label>
                     <Input {...register(`variants.${index}.name`)} placeholder="Small / Red" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium">Unit of Measurement <span className="font-normal text-text-muted">(optional)</span></label>
+                    <select {...register(`variants.${index}.sizeUnit`)} className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm">
+                      <option value="">Select unit</option>
+                      {VARIANT_SIZE_UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                    </select>
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-medium">Size <span className="font-normal text-text-muted">(optional)</span></label>
@@ -63,7 +71,10 @@ export function ProductVariantsSection({
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-medium">Colour <span className="font-normal text-text-muted">(optional)</span></label>
-                    <Input {...register(`variants.${index}.color`)} placeholder="e.g. Red" />
+                    <select {...register(`variants.${index}.color`)} className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm">
+                      <option value="">Select colour</option>
+                      {VARIANT_COLOURS.map((colour) => <option key={colour} value={colour}>{colour}</option>)}
+                    </select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -102,6 +113,7 @@ export function ProductVariantsSection({
             onClick={() =>
               appendVariant({
                 name: '',
+                sizeUnit: '',
                 size: '',
                 color: '',
                 cost: cost,

@@ -239,6 +239,7 @@ export type CreateProductVariantInput = {
   name: string;
   sku?: string;
   barcode?: string;
+  sizeUnit?: string;
   size?: string;
   color?: string;
   price: number;
@@ -271,9 +272,11 @@ export async function createProductVariant(
   return toVariant(variant);
 }
 
-function variantAttributes(input: { size?: string; color?: string }): Record<string, string> | undefined {
+function variantAttributes(input: { sizeUnit?: string; size?: string; color?: string }): Record<string, string> | undefined {
+  const size = input.size?.trim();
+  const sizeUnit = input.sizeUnit?.trim();
   const entries = [
-    ['size', input.size?.trim()],
+    ['size', size ? `${size}${sizeUnit ? ` ${sizeUnit}` : ''}` : undefined],
     ['color', input.color?.trim()],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   return entries.length ? Object.fromEntries(entries) : undefined;
