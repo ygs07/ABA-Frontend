@@ -52,10 +52,18 @@ export function ProductVariantsSection({
               className="flex gap-4 items-start p-4 border border-border rounded-lg bg-surface-2/30"
             >
               <div className="flex-1 space-y-4">
-                <div className="grid grid-cols-1 gap-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div className="space-y-2">
                     <label className="text-xs font-medium">Variant Name</label>
                     <Input {...register(`variants.${index}.name`)} placeholder="Small / Red" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium">Size <span className="font-normal text-text-muted">(optional)</span></label>
+                    <Input {...register(`variants.${index}.size`)} placeholder="e.g. Large" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium">Colour <span className="font-normal text-text-muted">(optional)</span></label>
+                    <Input {...register(`variants.${index}.color`)} placeholder="e.g. Red" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -94,6 +102,8 @@ export function ProductVariantsSection({
             onClick={() =>
               appendVariant({
                 name: '',
+                size: '',
+                color: '',
                 cost: cost,
                 price: sellingPrice,
                 reorderLevel: 0,

@@ -31,7 +31,7 @@ export default function EditProductPage() {
   const id = params.id as string;
   const [values, setValues] = useState<UpdateProductInput | null>(null);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
-  const [newVariant, setNewVariant] = useState<CreateProductVariantInput>({ name: '', sku: '', barcode: '', price: 0, costPrice: 0, isActive: true });
+  const [newVariant, setNewVariant] = useState<CreateProductVariantInput>({ name: '', sku: '', barcode: '', size: '', color: '', price: 0, costPrice: 0, isActive: true });
   const [isSaving, setIsSaving] = useState(false);
   const [isAddingVariant, setIsAddingVariant] = useState(false);
 
@@ -58,7 +58,7 @@ export default function EditProductPage() {
     try {
       const variant = await createProductVariant(id, newVariant);
       setVariants((current) => [...current, variant]);
-      setNewVariant({ name: '', sku: '', barcode: '', price: 0, costPrice: 0, isActive: true });
+      setNewVariant({ name: '', sku: '', barcode: '', size: '', color: '', price: 0, costPrice: 0, isActive: true });
       toast.success('Variant added.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to add variant.');
@@ -94,10 +94,12 @@ export default function EditProductPage() {
     </form>
     <section className="space-y-5 rounded-xl border border-border bg-surface p-6">
       <div><h2 className="font-semibold">Product variants</h2><p className="mt-1 text-sm text-text-muted">Add purchasable options such as size, colour, or capacity. The SKU is generated when omitted.</p></div>
-      {variants.length > 0 && <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full text-sm"><thead className="bg-surface-2 text-left text-xs text-text-muted"><tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">SKU</th><th className="px-3 py-2">Price</th><th className="px-3 py-2">Status</th></tr></thead><tbody>{variants.map((variant) => <tr key={variant.id} className="border-t border-border"><td className="px-3 py-2 font-medium">{variant.name}</td><td className="px-3 py-2 font-mono text-xs">{variant.sku}</td><td className="px-3 py-2">₦{(variant.price / 100).toLocaleString()}</td><td className="px-3 py-2">{variant.isActive ? 'Active' : 'Inactive'}</td></tr>)}</tbody></table></div>}
+      {variants.length > 0 && <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full text-sm"><thead className="bg-surface-2 text-left text-xs text-text-muted"><tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">Attributes</th><th className="px-3 py-2">SKU</th><th className="px-3 py-2">Price</th><th className="px-3 py-2">Status</th></tr></thead><tbody>{variants.map((variant) => <tr key={variant.id} className="border-t border-border"><td className="px-3 py-2 font-medium">{variant.name}</td><td className="px-3 py-2 text-text-muted">{variant.attributes?.map((attribute) => `${attribute.name}: ${attribute.value}`).join(' · ') || '—'}</td><td className="px-3 py-2 font-mono text-xs">{variant.sku}</td><td className="px-3 py-2">₦{(variant.price / 100).toLocaleString()}</td><td className="px-3 py-2">{variant.isActive ? 'Active' : 'Inactive'}</td></tr>)}</tbody></table></div>}
       <form onSubmit={addVariant} className="grid gap-4 rounded-lg border border-dashed border-border bg-surface-2 p-4 md:grid-cols-2">
         <label className="text-sm font-medium">Variant name<Input required placeholder="e.g. Large / Blue" value={newVariant.name} onChange={(event) => updateNewVariant('name', event.target.value)} className="mt-1" /></label>
         <label className="text-sm font-medium">SKU <span className="font-normal text-text-muted">(optional)</span><Input placeholder="Generated when blank" value={newVariant.sku ?? ''} onChange={(event) => updateNewVariant('sku', event.target.value)} className="mt-1" /></label>
+        <label className="text-sm font-medium">Size <span className="font-normal text-text-muted">(optional)</span><Input placeholder="e.g. Large" value={newVariant.size ?? ''} onChange={(event) => updateNewVariant('size', event.target.value)} className="mt-1" /></label>
+        <label className="text-sm font-medium">Colour <span className="font-normal text-text-muted">(optional)</span><Input placeholder="e.g. Red" value={newVariant.color ?? ''} onChange={(event) => updateNewVariant('color', event.target.value)} className="mt-1" /></label>
         <label className="text-sm font-medium">Barcode <span className="font-normal text-text-muted">(optional)</span><Input value={newVariant.barcode ?? ''} onChange={(event) => updateNewVariant('barcode', event.target.value)} className="mt-1" /></label>
         <label className="text-sm font-medium">Selling price (₦)<Input required type="number" min="0" step="0.01" value={newVariant.price} onChange={(event) => updateNewVariant('price', Number(event.target.value))} className="mt-1" /></label>
         <label className="text-sm font-medium">Cost price (₦) <span className="font-normal text-text-muted">(optional)</span><Input type="number" min="0" step="0.01" value={newVariant.costPrice ?? ''} onChange={(event) => updateNewVariant('costPrice', event.target.value === '' ? undefined : Number(event.target.value))} className="mt-1" /></label>

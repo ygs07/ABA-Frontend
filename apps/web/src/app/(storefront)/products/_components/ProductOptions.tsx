@@ -39,7 +39,11 @@ export function ProductOptions({ variants, selectedVariant, onVariantSelect }: P
 
   // Extract all unique size or text attributes (for simplicity, anything not color)
   const textOptions = variants.reduce((acc, variant) => {
-    const textAttrs = variant.attributes?.filter(a => a.type === 'text' || (a.name.toLowerCase() !== 'color' && a.name.toLowerCase() !== 'colour'));
+    // Colours are rendered by the dedicated colour selector above. Exclude
+    // them by name even for older variants that stored their colour as text.
+    const textAttrs = variant.attributes?.filter(
+      (attribute) => attribute.name.toLowerCase() !== 'color' && attribute.name.toLowerCase() !== 'colour',
+    );
     if (textAttrs) {
       textAttrs.forEach(attr => {
         if (!acc[attr.name]) {

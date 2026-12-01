@@ -82,7 +82,12 @@ function toVariant(variant: BackendVariant): ProductVariant {
     isActive: variant.is_active,
     stockCount: variant.stock_quantity ?? 0,
     attributes: variant.attributes
-      ? Object.entries(variant.attributes).map(([name, value]) => ({ name, type: 'text', value }))
+      ? Object.entries(variant.attributes).map(([name, value]) => ({
+          name,
+          type: name.toLowerCase() === 'color' || name.toLowerCase() === 'colour' ? 'colour' as const : 'text' as const,
+          value,
+          ...(name.toLowerCase() === 'color' || name.toLowerCase() === 'colour' ? { swatch: value } : {}),
+        }))
       : undefined,
   };
 }
@@ -234,6 +239,8 @@ export type CreateProductVariantInput = {
   name: string;
   sku?: string;
   barcode?: string;
+  size?: string;
+  color?: string;
   price: number;
   costPrice?: number;
   isActive?: boolean;
@@ -257,10 +264,19 @@ export async function createProductVariant(
         variantCostPrice: input.costPrice === undefined ? undefined : String(input.costPrice),
         variantSellingPrice: String(input.price),
         isActive: input.isActive ?? true,
+        attributes: variantAttributes(input),
       }),
     },
   );
   return toVariant(variant);
+}
+
+function variantAttributes(input: { size?: string; color?: string }): Record<string, string> | undefined {
+  const entries = [
+    ['size', input.size?.trim()],
+    ['color', input.color?.trim()],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
 export const createProduct = async (data: CreateProductInput): Promise<Product> => {
@@ -329,6 +345,7 @@ export const createProduct = async (data: CreateProductInput): Promise<Product> 
             variantCostPrice: String(variant.cost),
             variantSellingPrice: String(variant.price),
             isActive: variant.isActive,
+            attributes: variantAttributes(variant),
           }),
         },
       )));
