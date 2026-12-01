@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCartStore } from '@/features/cart/store';
+import { useAuthStore } from '@/features/auth/store';
 import { CartItem } from '@/features/cart/types';
 import { Check, Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -19,6 +20,9 @@ interface AddToCartButtonProps {
 
 export function AddToCartButton({ product, variant = 'default', className = '', quantity = 1, disabled = false }: AddToCartButtonProps) {
   const { addToCart, isSyncing } = useCartStore();
+  const isCustomer = useAuthStore((state) =>
+    Boolean(state.isAuthenticated && (state.user?.userType === 'Customer' || state.user?.roles.includes('Customer'))),
+  );
   const [loading, setLoading] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
@@ -53,7 +57,7 @@ export function AddToCartButton({ product, variant = 'default', className = '', 
       quantity,
     };
 
-    await addToCart(cartItem);
+    await addToCart(cartItem, { syncWithServer: isCustomer });
     toast.success(`${product.name} added to cart!`);
     setLoading(false);
     setJustAdded(true);

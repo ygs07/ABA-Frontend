@@ -11,7 +11,7 @@ import { getWhatsAppLink } from '@/lib/utils';
 import { brand } from '@/config/brand';
 import { useAuthStore } from '@/features/auth/store';
 import { useCartStore } from '@/features/cart/store';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { addToWishlist } from '@/features/wishlists/api';
@@ -25,7 +25,6 @@ interface ProductBuyBoxProps {
 export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: ProductBuyBoxProps) {
   const [quantity, setQuantity] = useState(1);
   const router = useRouter();
-  const pathname = usePathname();
   const addToCart = useCartStore((state) => state.addToCart);
   const isCustomer = useAuthStore((state) =>
     Boolean(state.isAuthenticated && (state.user?.userType === 'Customer' || state.user?.roles.includes('Customer'))),
@@ -36,10 +35,6 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
   const inStock = activeStock > 0;
 
   const buyNow = async () => {
-    if (!isCustomer) {
-      router.push(`/auth/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
     if ((selectedVariant && selectedVariant.stockCount < quantity) || (!selectedVariant && product.variants.length > 0) || (!selectedVariant && product.totalStock < quantity)) {
       toast.error('The selected variant is unavailable in the requested quantity.');
       return;
@@ -53,13 +48,13 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
       merchantName: product.merchant?.name ?? 'Merchant',
       price: selectedVariant?.price ?? product.price,
       quantity,
-    });
+    }, { syncWithServer: isCustomer });
     router.push('/checkout');
   };
 
   const addProductToWishlist = async () => {
     if (!isCustomer) {
-      router.push(`/auth/login?next=${encodeURIComponent(pathname)}`);
+      router.push(`/auth/login?next=${encodeURIComponent(`/products/${product.id}`)}`);
       return;
     }
     try {

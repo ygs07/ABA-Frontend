@@ -12,7 +12,7 @@ interface CartState {
   isSyncing: boolean;
   
   // Actions
-  addToCart: (item: Omit<CartItem, 'id'>) => Promise<void>;
+  addToCart: (item: Omit<CartItem, 'id'>, options?: { syncWithServer?: boolean }) => Promise<void>;
   removeFromCart: (itemId: string) => Promise<void>;
   updateQuantity: (itemId: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -78,7 +78,7 @@ export const useCartStore = create<CartState>()(
         return get().items.reduce((total, item) => total + item.quantity, 0);
       },
 
-      addToCart: async (newItem) => {
+      addToCart: async (newItem, options = {}) => {
         set({ isSyncing: true });
         try {
           // Optimistic local update
@@ -101,8 +101,13 @@ export const useCartStore = create<CartState>()(
           const totals = calculateTotals(updatedItems);
           set({ items: updatedItems, ...totals });
 
-          const cart = await cartApi.addToCart(newItem);
-          applyServerCart(set, cart);
+          // Guest carts are intentionally local. Calling the protected cart API
+          // before authentication produces a 401, which correctly triggers the
+          // application's global login redirect.
+          if (options.syncWithServer) {
+            const cart = await cartApi.addToCart(newItem);
+            applyServerCart(set, cart);
+          }
         } catch (error) {
           console.error('Failed to add cart item:', error);
           await get().syncWithServer();
@@ -123,6 +128,7 @@ export const useCartStore = create<CartState>()(
         try {
           const updatedItems = get().items.filter(i => i.id !== itemId);
           set({ items: updatedItems, ...calculateTotals(updatedItems) });
+          if (itemId.startsWith('cart-item-')) return;
           const cart = await cartApi.removeFromCart(itemId);
           applyServerCart(set, cart);
         } catch (error) {
@@ -141,6 +147,9 @@ export const useCartStore = create<CartState>()(
           i.id === itemId ? { ...i, quantity: safeQuantity } : i
         );
         set({ items: updatedItems, ...calculateTotals(updatedItems) });
+
+        // Local guest-cart items do not have a server-side cart-item ID yet.
+        if (itemId.startsWith('cart-item-')) return;
 
         // Cancel previous pending debounced call for this item
         const existing = pendingQuantityUpdates.get(itemId);
@@ -186,7 +195,9 @@ export const useCartStore = create<CartState>()(
 
         set({ isSyncing: true });
         try {
+          const hasServerItems = get().items.some((item) => !item.id.startsWith('cart-item-'));
           set({ items: [], subtotal: 0, deliveryFee: 0, total: 0 });
+          if (!hasServerItems) return;
           const cart = await cartApi.clearCart();
           setCart(set, cart);
         } catch (error) {

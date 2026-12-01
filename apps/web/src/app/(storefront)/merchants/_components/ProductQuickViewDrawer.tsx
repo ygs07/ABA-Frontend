@@ -14,6 +14,7 @@ import { Product } from '@/features/products/types';
 import { AmountText } from '@/components/patterns/AmountText';
 import Link from 'next/link';
 import { useCartStore } from '@/features/cart/store';
+import { useAuthStore } from '@/features/auth/store';
 import { CartItem } from '@/features/cart/types';
 import { toast } from 'sonner';
 
@@ -35,6 +36,9 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
   const decrease = () => setQuantity(q => (q > 1 ? q - 1 : 1));
 
   const { addToCart, isSyncing } = useCartStore();
+  const isCustomer = useAuthStore((state) =>
+    Boolean(state.isAuthenticated && (state.user?.userType === 'Customer' || state.user?.roles.includes('Customer'))),
+  );
   const [loading, setLoading] = React.useState(false);
 
   const handleAddToCart = async (e: React.MouseEvent) => {
@@ -52,7 +56,7 @@ export function ProductQuickViewDrawer({ product, isOpen, onClose }: ProductQuic
       quantity,
     };
 
-    await addToCart(cartItem);
+    await addToCart(cartItem, { syncWithServer: isCustomer });
     toast.success(`${product.name} added to cart!`);
     setLoading(false);
   };

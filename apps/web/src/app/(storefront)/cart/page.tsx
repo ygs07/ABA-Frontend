@@ -56,8 +56,10 @@ export default function CartPage() {
   // Avoid hydration mismatch by only rendering after mount
   useEffect(() => {
     setMounted(true);
-    void syncWithServer();
-  }, [syncWithServer]);
+    if (isAuthenticated) {
+      void syncWithServer();
+    }
+  }, [isAuthenticated, syncWithServer]);
 
   if (!mounted) {
     return (
