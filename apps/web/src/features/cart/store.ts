@@ -10,6 +10,7 @@ interface CartState {
   deliveryFee: number;
   total: number;
   isSyncing: boolean;
+  selectedItemIds: string[];
   
   // Actions
   addToCart: (item: Omit<CartItem, 'id'>, options?: { syncWithServer?: boolean }) => Promise<void>;
@@ -19,6 +20,9 @@ interface CartState {
   resetLocalCart: () => void;
   syncWithServer: () => Promise<void>;
   getTotalItems: () => number;
+  toggleItemSelection: (itemId: string) => void;
+  toggleAllSelections: () => void;
+  setSelectedItemIds: (itemIds: string[]) => void;
 }
 
 const calculateTotals = (items: CartItem[]) => {
@@ -73,10 +77,22 @@ export const useCartStore = create<CartState>()(
       deliveryFee: 0,
       total: 0,
       isSyncing: false,
+      selectedItemIds: [],
 
       getTotalItems: () => {
         return get().items.reduce((total, item) => total + item.quantity, 0);
       },
+      toggleItemSelection: (itemId) => set((state) => ({
+        selectedItemIds: state.selectedItemIds.includes(itemId)
+          ? state.selectedItemIds.filter((id) => id !== itemId)
+          : [...state.selectedItemIds, itemId],
+      })),
+      toggleAllSelections: () => set((state) => ({
+        selectedItemIds: state.selectedItemIds.length === state.items.length
+          ? []
+          : state.items.map((item) => item.id),
+      })),
+      setSelectedItemIds: (itemIds) => set({ selectedItemIds: [...new Set(itemIds)] }),
 
       addToCart: async (newItem, options = {}) => {
         set({ isSyncing: true });
@@ -127,7 +143,7 @@ export const useCartStore = create<CartState>()(
         set({ isSyncing: true });
         try {
           const updatedItems = get().items.filter(i => i.id !== itemId);
-          set({ items: updatedItems, ...calculateTotals(updatedItems) });
+          set({ items: updatedItems, selectedItemIds: get().selectedItemIds.filter((id) => id !== itemId), ...calculateTotals(updatedItems) });
           if (itemId.startsWith('cart-item-')) return;
           const cart = await cartApi.removeFromCart(itemId);
           applyServerCart(set, cart);
@@ -196,7 +212,7 @@ export const useCartStore = create<CartState>()(
         set({ isSyncing: true });
         try {
           const hasServerItems = get().items.some((item) => !item.id.startsWith('cart-item-'));
-          set({ items: [], subtotal: 0, deliveryFee: 0, total: 0 });
+          set({ items: [], selectedItemIds: [], subtotal: 0, deliveryFee: 0, total: 0 });
           if (!hasServerItems) return;
           const cart = await cartApi.clearCart();
           setCart(set, cart);
@@ -214,7 +230,7 @@ export const useCartStore = create<CartState>()(
           pending.resolvers.forEach((r) => r());
         });
         pendingQuantityUpdates.clear();
-        set({ items: [], subtotal: 0, deliveryFee: 0, total: 0, isSyncing: false });
+        set({ items: [], selectedItemIds: [], subtotal: 0, deliveryFee: 0, total: 0, isSyncing: false });
         if (typeof window !== 'undefined') {
           try {
             window.localStorage.removeItem('aba-cart-storage');

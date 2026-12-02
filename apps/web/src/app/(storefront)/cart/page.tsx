@@ -20,7 +20,6 @@ export default function CartPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { 
     items, 
@@ -30,7 +29,11 @@ export default function CartPage() {
     updateQuantity, 
     removeFromCart, 
     syncWithServer,
-    isSyncing 
+    isSyncing,
+    selectedItemIds,
+    toggleItemSelection,
+    toggleAllSelections,
+    setSelectedItemIds,
   } = useCartStore();
   const selectedItems = useMemo(() => items.filter((item) => selectedItemIds.includes(item.id)), [items, selectedItemIds]);
   const selectedQuantity = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -75,15 +78,10 @@ export default function CartPage() {
   }, [isAuthenticated, syncWithServer]);
 
   useEffect(() => {
-    setSelectedItemIds((current) => {
-      const visibleIds = new Set(items.map((item) => item.id));
-      const retained = current.filter((id) => visibleIds.has(id));
-      return retained.length || !items.length ? retained : items.map((item) => item.id);
-    });
+    setSelectedItemIds(selectedItemIds.length ? selectedItemIds.filter((id) => items.some((item) => item.id === id)) : items.map((item) => item.id));
+  // Initialise selection when cart items first become available or after a cart sync.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
-
-  const toggleItem = (itemId: string) => setSelectedItemIds((current) => current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]);
-  const toggleAll = () => setSelectedItemIds(selectedItemIds.length === items.length ? [] : items.map((item) => item.id));
 
   if (!mounted) {
     return (
@@ -119,7 +117,7 @@ export default function CartPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-20">
       <h1 className="text-3xl font-bold text-text mb-8">Shopping Cart</h1>
       <label className="mb-4 inline-flex cursor-pointer items-center gap-3 text-sm font-medium text-text">
-        <input type="checkbox" checked={selectedItemIds.length === items.length} onChange={toggleAll} className="h-4 w-4 rounded border-border text-brand-600 focus:ring-brand-500" />
+        <input type="checkbox" checked={selectedItemIds.length === items.length} onChange={toggleAllSelections} className="h-4 w-4 rounded border-border text-brand-600 focus:ring-brand-500" />
         Select all items
       </label>
 
@@ -135,7 +133,7 @@ export default function CartPage() {
               <ul className="divide-y divide-border">
                 {merchantItems.map(item => (
                   <li key={item.id} className="p-6 flex flex-col sm:flex-row gap-6">
-                    <input type="checkbox" checked={selectedItemIds.includes(item.id)} onChange={() => toggleItem(item.id)} aria-label={`Select ${item.productName}`} className="mt-1 h-4 w-4 shrink-0 rounded border-border text-brand-600 focus:ring-brand-500" />
+                    <input type="checkbox" checked={selectedItemIds.includes(item.id)} onChange={() => toggleItemSelection(item.id)} aria-label={`Select ${item.productName}`} className="mt-1 h-4 w-4 shrink-0 rounded border-border text-brand-600 focus:ring-brand-500" />
                     <div className="w-24 h-24 shrink-0 rounded-lg border border-border overflow-hidden bg-surface-1">
                       {item.productImage && (
                         <img src={item.productImage} alt={item.productName} className="w-full h-full object-cover" />
