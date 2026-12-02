@@ -2,7 +2,7 @@
 
 import { brand } from '@/config/brand';
 
-import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import Link from 'next/link';
 
@@ -36,6 +36,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { CheckoutLoginModal } from '@/components/storefront/CheckoutLoginModal';
 
 const CHECKOUT_STORAGE_KEY = 'aba_checkout_state';
+const CHECKOUT_SELECTION_STORAGE_KEY = 'aba_checkout_cart_item_ids';
 
 interface SavedCheckoutState {
   cartFingerprint?: string;
@@ -54,13 +55,13 @@ function CheckoutContent() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  const clearCart = useCartStore((state) => state.clearCart);
   const syncWithServer = useCartStore((state) => state.syncWithServer);
 
   const hasRestoredRef = useRef(false);
   const hasRedirectedEmptyCartRef = useRef(false);
   const [step, setStep] = useState(1);
   const [isRestored, setIsRestored] = useState(false);
+  const [selectedCartItemIds, setSelectedCartItemIds] = useState<string[] | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'wallet'>('card');
   const [deliveryMethod, setDeliveryMethod] = useState<1 | 2 | 3>(1);
@@ -138,6 +139,26 @@ function CheckoutContent() {
 
   });
 
+  useEffect(() => {
+    if (!cartData || selectedCartItemIds !== null) return;
+    try {
+      const raw = sessionStorage.getItem(CHECKOUT_SELECTION_STORAGE_KEY);
+      const storedIds = raw ? JSON.parse(raw) : [];
+      const availableIds = new Set(cartData.items.map((item) => item.id));
+      const selected = Array.isArray(storedIds) ? storedIds.filter((id): id is string => typeof id === 'string' && availableIds.has(id)) : [];
+      setSelectedCartItemIds(selected.length ? selected : cartData.items.map((item) => item.id));
+    } catch {
+      setSelectedCartItemIds(cartData.items.map((item) => item.id));
+    }
+  }, [cartData, selectedCartItemIds]);
+
+  const selectedCartItems = useMemo(
+    () => cartData?.items.filter((item) => (selectedCartItemIds ?? []).includes(item.id)) ?? [],
+    [cartData?.items, selectedCartItemIds],
+  );
+  const selectedCartSubtotal = selectedCartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const selectedServerCartItemIds = selectedCartItems.map((item) => Number(item.id)).filter(Number.isInteger);
+
   const { data: walletBalance = 0, isLoading: isWalletLoading } = useQuery({
 
     queryKey: ['portal_wallet_balance'],
@@ -154,8 +175,8 @@ function CheckoutContent() {
 
   const savedAddresses = savedAddressesData?.data ?? [];
   const deliveryFee = deliveryMethod === 2 ? 300000 : deliveryMethod === 1 ? 150000 : 0;
-  const shoppingCreditApplied = useShoppingCredits ? Math.min(shoppingCreditBalance, (cartData?.subtotal ?? 0) + deliveryFee) : 0;
-  const checkoutTotal = Math.max(0, (cartData?.subtotal ?? 0) + deliveryFee - shoppingCreditApplied);
+  const shoppingCreditApplied = useShoppingCredits ? Math.min(shoppingCreditBalance, selectedCartSubtotal + deliveryFee) : 0;
+  const checkoutTotal = Math.max(0, selectedCartSubtotal + deliveryFee - shoppingCreditApplied);
   const hasInsufficientWallet = walletBalance < checkoutTotal;
 
   const hasValidAddress = Boolean(
@@ -369,6 +390,7 @@ function CheckoutContent() {
         deliveryMethod,
         appliedReferral?.code,
         useShoppingCredits,
+        selectedServerCartItemIds,
       );
 
       return res.data;
@@ -377,10 +399,11 @@ function CheckoutContent() {
 
     onSuccess: async (data) => {
 
-      await clearCart();
+      await syncWithServer();
       if (typeof window !== 'undefined') {
         try {
           localStorage.removeItem(CHECKOUT_STORAGE_KEY);
+          sessionStorage.removeItem(CHECKOUT_SELECTION_STORAGE_KEY);
         } catch { }
       }
 
@@ -443,13 +466,13 @@ function CheckoutContent() {
 
   ];
 
-  const isCartEmpty = !isCartLoading && !cartError && (!cartData || cartData.items.length === 0);
+  const isCartEmpty = !isCartLoading && !cartError && (!cartData || selectedCartItemIds !== null && selectedCartItems.length === 0);
 
   useEffect(() => {
     if (!isCartEmpty || processMutation.isPending || processMutation.isSuccess) return;
     if (hasRedirectedEmptyCartRef.current) return;
     hasRedirectedEmptyCartRef.current = true;
-    toast.info('Your cart is empty. Add items before proceeding to checkout.');
+    toast.info('No cart items were selected. Select items in your cart before checkout.');
     router.replace('/cart');
   }, [isCartEmpty, processMutation.isPending, processMutation.isSuccess, router]);
 
@@ -1038,8 +1061,8 @@ function CheckoutContent() {
         </div>
 
         <CheckoutSummarySidebar
-          items={cartData.items}
-          subtotal={cartData.subtotal}
+          items={selectedCartItems}
+          subtotal={selectedCartSubtotal}
           deliveryFee={deliveryFee}
           shoppingCreditApplied={shoppingCreditApplied}
           checkoutTotal={checkoutTotal}

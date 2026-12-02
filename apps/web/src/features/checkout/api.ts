@@ -40,6 +40,7 @@ export async function processCheckout(
   deliveryMethod: 1 | 2 | 3 = 1,
   referralCode?: string,
   useShoppingCredits?: boolean,
+  cartItemIds?: number[],
 ): Promise<{ data: { orderId: string, status: string, authorizationUrl?: string } }> {
   if (API_MODE !== 'mock') {
     void sessionId;
@@ -83,6 +84,7 @@ export async function processCheckout(
         paymentMethod: payment.method === 'wallet' ? 2 : 1,
         ...(referralCode?.trim() ? { referralCode: referralCode.trim() } : {}),
         useShoppingCredits,
+        ...(cartItemIds?.length ? { cartItemIds } : {}),
       }),
     });
     return {
