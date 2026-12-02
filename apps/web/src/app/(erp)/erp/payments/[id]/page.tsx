@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getPaymentById } from '@/features/payments/api/payments.api';
+import { getPaymentById } from '@/features/payments/api';
 import { Payment } from '@/features/payments/types';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ export default function PaymentDetailPage() {
       .then(setPayment)
       .catch(() => {
         toast.error('Payment not found');
-        router.push('/payments');
+        router.push('/erp/payments');
       })
       .finally(() => setIsLoading(false));
   }, [id, router]);
@@ -59,11 +59,7 @@ export default function PaymentDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {payment.status === 'Pending' && <Button className="bg-success text-white hover:bg-success-dark">Confirm Transfer</Button>}
-          <Button variant="outline">Print Receipt</Button>
-          <Button variant="outline" className="text-error border-error-border hover:bg-error-bg">Void</Button>
-        </div>
+        <Link href="/erp/payments"><Button variant="outline">Back to payments</Button></Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -102,7 +98,7 @@ export default function PaymentDetailPage() {
                     <td className="px-6 py-4">{alloc.documentType}</td>
                     <td className="px-6 py-4">
                       {alloc.documentType === 'Order' ? (
-                        <Link href={`/erp/orders/${alloc.documentNumber}`} className="text-primary hover:underline font-mono">
+                        <Link href={`/erp/orders/${alloc.documentId}`} className="text-primary hover:underline font-mono">
                           {alloc.documentNumber}
                         </Link>
                       ) : (
@@ -115,6 +111,20 @@ export default function PaymentDetailPage() {
               </tbody>
             </table>
           </div>
+
+          {payment.refunds?.length ? (
+            <div className="bg-surface rounded-xl border border-border overflow-hidden">
+              <div className="bg-surface-2 px-6 py-4 border-b border-border"><h3 className="font-medium">Refunds</h3></div>
+              <div className="divide-y divide-border">
+                {payment.refunds.map((refund) => (
+                  <div key={refund.id} className="flex items-center justify-between px-6 py-4 text-sm">
+                    <div><p className="font-mono">{refund.reference}</p><p className="text-xs text-text-muted">{new Date(refund.createdAt).toLocaleString()} · {refund.status}</p></div>
+                    <AmountText amountInKobo={refund.amount} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
         </div>
 
@@ -153,20 +163,6 @@ export default function PaymentDetailPage() {
                 <dd className="font-medium">{payment.recordedBy}</dd>
               </div>
             </dl>
-          </div>
-
-          <div className="bg-surface p-6 rounded-xl border border-border">
-            <h3 className="font-medium mb-2">Finance Actions</h3>
-            <div className="space-y-2">
-              <Link href="#" className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-primary group transition-colors">
-                <span className="text-sm font-medium">View Journal Entry</span>
-                <span className="text-primary opacity-0 group-hover:opacity-100 transition-opacity">→</span>
-              </Link>
-              <Link href="#" className="flex items-center justify-between p-3 rounded-lg border border-border hover:border-primary group transition-colors">
-                <span className="text-sm font-medium">Bank Reconciliation</span>
-                <span className="text-primary opacity-0 group-hover:opacity-100 transition-opacity">→</span>
-              </Link>
-            </div>
           </div>
 
         </div>

@@ -5,8 +5,8 @@ export default function FailedPaymentsPage() {
   return (
     <div className="space-y-6 pb-20 mx-auto">
       <PageHeader 
-        title="Failed & Pending Queue" 
-        description="Monitor delayed transfers, failed card charges, and unconfirmed payments."
+        title="Failed Payments"
+        description="Investigate failed payment attempts and re-verify the gateway result."
         backHref="/erp/payments"
       />
       <div className="bg-surface rounded-xl border border-border p-6">

@@ -14,6 +14,7 @@ interface DataTableProps<TData, TValue> {
   isLoading?: boolean;
   emptyMessage?: string;
   pageSize?: number;
+  hidePagination?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -22,6 +23,7 @@ export function DataTable<TData, TValue>({
   isLoading = false,
   emptyMessage = 'No results.',
   pageSize = 10,
+  hidePagination = false,
 }: DataTableProps<TData, TValue>) {
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
   const table = useReactTable({
@@ -95,7 +97,7 @@ export function DataTable<TData, TValue>({
           )}
         </tbody>
       </table>
-      {!isLoading && totalRows > 0 && (
+      {!isLoading && !hidePagination && totalRows > 0 && (
         <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-sm text-text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>
             Showing {firstRow}-{lastRow} of {totalRows}

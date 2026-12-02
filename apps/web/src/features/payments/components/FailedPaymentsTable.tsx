@@ -1,28 +1,33 @@
 'use client';
 
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getPayments } from '../api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getPayments, reverifyPayment } from '../api';
 import { DataTable } from '@/components/patterns/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { AmountText } from '@/components/patterns/AmountText';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Check, X } from 'lucide-react';
+import { toast } from 'sonner';
+import Link from 'next/link';
 
 export function FailedPaymentsTable() {
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
-    queryKey: ['payments'],
-    queryFn: () => getPayments()
+    queryKey: ['failed-payments'],
+    queryFn: () => getPayments({ status: 'failed', limit: 100 })
   });
-
-  const failedOrPending = data?.data.filter(r => r.status === 'Failed' || r.status === 'Pending') || [];
+  const reverify = useMutation({
+    mutationFn: reverifyPayment,
+    onSuccess: () => { toast.success('Payment re-verification completed'); queryClient.invalidateQueries({ queryKey: ['failed-payments'] }); queryClient.invalidateQueries({ queryKey: ['payments'] }); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : 'Unable to re-verify payment'),
+  });
 
   const columns = [
     {
       header: 'Payment #',
       accessorKey: 'referenceNumber',
-      cell: (info: any) => <span className="font-mono text-sm">{info.getValue()}</span>
+      cell: (info: any) => <Link href={`/erp/payments/${info.row.original.id}`} className="font-mono text-sm text-brand-500 hover:underline">{info.getValue()}</Link>
     },
     {
       header: 'Date',
@@ -70,8 +75,8 @@ export function FailedPaymentsTable() {
       id: 'actions',
       cell: (info: any) => (
         <div className="flex gap-2">
-          {info.row.original.status === 'Pending' && <Button variant="primary" size="sm">Confirm Transfer</Button>}
-          {info.row.original.status === 'Failed' && <Button variant="outline" size="sm">Retry</Button>}
+          <Button variant="outline" size="sm" disabled={reverify.isPending} onClick={() => reverify.mutate(info.row.original.id)}>Re-verify</Button>
+          <Link href={`/erp/payments/${info.row.original.id}`}><Button variant="ghost" size="sm">View</Button></Link>
         </div>
       )
     }
@@ -79,7 +84,7 @@ export function FailedPaymentsTable() {
 
   return (
     <DataTable
-      data={failedOrPending}
+      data={data?.data ?? []}
       columns={columns}
       isLoading={isLoading}
     />

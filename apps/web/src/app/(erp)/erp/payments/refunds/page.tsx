@@ -1,5 +1,4 @@
 import { PageHeader } from '@/components/patterns/PageHeader';
-import { Button } from '@/components/ui/button';
 import { RefundsTable } from '@/features/payments/components/RefundsTable';
 
 export default function RefundsPage() {
@@ -9,7 +8,6 @@ export default function RefundsPage() {
         title="Refunds" 
         description="Manage refund requests, approvals, and processing."
         backHref="/erp/payments"
-        action={<Button>Process Approved</Button>}
       />
       <div className="bg-surface rounded-xl border border-border p-6">
         <RefundsTable />

@@ -9,18 +9,22 @@ import { AmountText } from '@/components/patterns/AmountText';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
+import Link from 'next/link';
+import { PaymentListParams } from '../api';
 
-export function PaymentsTable() {
+type Props = { params: PaymentListParams; onPageChange: (page: number) => void; };
+
+export function PaymentsTable({ params, onPageChange }: Props) {
   const { data, isLoading } = useQuery({
-    queryKey: ['payments'],
-    queryFn: () => getPayments()
+    queryKey: ['payments', params],
+    queryFn: () => getPayments(params)
   });
 
   const columns = [
     {
       header: 'Payment #',
       accessorKey: 'referenceNumber',
-      cell: (info: any) => <span className="font-mono text-sm">{info.getValue()}</span>
+      cell: (info: any) => <Link href={`/erp/payments/${info.row.original.id}`} className="font-mono text-sm text-brand-500 hover:underline">{info.getValue()}</Link>
     },
     {
       header: 'Date',
@@ -76,18 +80,25 @@ export function PaymentsTable() {
       id: 'actions',
       cell: (info: any) => (
         <div className="flex gap-2">
-          {info.row.original.status === 'Pending' && <Button variant="outline" size="sm">Confirm</Button>}
-          <Button variant="ghost" size="sm">View</Button>
+          <Link href={`/erp/payments/${info.row.original.id}`}><Button variant="ghost" size="sm">View</Button></Link>
         </div>
       )
     }
   ];
 
   return (
-    <DataTable
-      data={data?.data || []}
-      columns={columns}
-      isLoading={isLoading}
-    />
+    <>
+      <DataTable data={data?.data || []} columns={columns} isLoading={isLoading} hidePagination />
+      {data?.meta && data.meta.totalPages > 1 && (
+        <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-text-muted">
+          <span>Showing {data.meta.itemCount} of {data.meta.totalItems} payment records</span>
+          <div className="flex items-center gap-3">
+            <span>Page {data.meta.currentPage} of {data.meta.totalPages}</span>
+            <Button variant="outline" size="sm" onClick={() => onPageChange(data.meta!.currentPage - 1)} disabled={data.meta.currentPage <= 1}>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => onPageChange(data.meta!.currentPage + 1)} disabled={data.meta.currentPage >= data.meta.totalPages}>Next</Button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

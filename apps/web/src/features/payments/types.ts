@@ -1,5 +1,5 @@
 export type PaymentDirection = 'In' | 'Out';
-export type PaymentType = 'Order' | 'Wallet top-up' | 'Supplier' | 'Refund' | 'Payout' | 'Merchant settlement';
+export type PaymentType = 'Order' | 'Wallet top-up' | 'KYC activation' | 'Supplier' | 'Refund' | 'Payout' | 'Merchant settlement';
 export type PaymentMethod = 'Cash' | 'Transfer' | 'Card' | 'Wallet' | 'Cheque' | 'Gateway';
 export type PaymentStatus = 'Pending' | 'Completed' | 'Failed' | 'Refunded' | 'Voided';
 
@@ -9,6 +9,14 @@ export interface PaymentAllocation {
   documentId: string;
   documentNumber: string;
   amountAllocated: number; // in minor units
+}
+
+export interface PaymentRefund {
+  id: string;
+  reference: string;
+  amount: number;
+  status: string;
+  createdAt: string;
 }
 
 export interface Payment {
@@ -40,4 +48,5 @@ export interface Payment {
   recordedBy: string;
   
   allocations: PaymentAllocation[];
+  refunds?: PaymentRefund[];
 }

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getPayouts } from '../api';
+import { getPayouts, PayoutListParams } from '../api';
 import { DataTable } from '@/components/patterns/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { AmountText } from '@/components/patterns/AmountText';
@@ -10,10 +10,15 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-export function PayoutsTable() {
+type Props = {
+  params: PayoutListParams;
+  onPageChange: (page: number) => void;
+};
+
+export function PayoutsTable({ params, onPageChange }: Props) {
   const { data, isLoading } = useQuery({
-    queryKey: ['payouts'],
-    queryFn: () => getPayouts()
+    queryKey: ['payouts', params],
+    queryFn: () => getPayouts(params)
   });
 
   const columns = [
@@ -88,10 +93,23 @@ export function PayoutsTable() {
   ];
 
   return (
-    <DataTable
-      data={data?.data || []}
-      columns={columns}
-      isLoading={isLoading}
-    />
+    <>
+      <DataTable
+        data={data?.data || []}
+        columns={columns}
+        isLoading={isLoading}
+        hidePagination
+      />
+      {data?.meta && data.meta.totalPages > 1 && (
+        <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-text-muted">
+          <span>Showing {data.meta.itemCount} of {data.meta.totalItems} requests</span>
+          <div className="flex items-center gap-3">
+            <span>Page {data.meta.currentPage} of {data.meta.totalPages}</span>
+            <Button variant="outline" size="sm" onClick={() => onPageChange(data.meta!.currentPage - 1)} disabled={data.meta.currentPage <= 1}>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => onPageChange(data.meta!.currentPage + 1)} disabled={data.meta.currentPage >= data.meta.totalPages}>Next</Button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

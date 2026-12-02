@@ -8,12 +8,21 @@ import { Button } from '@/components/ui/button';
 import { KpiCard } from '@/components/patterns/KpiCard';
 import { AmountText } from '@/components/patterns/AmountText';
 import { PaymentsTable } from '@/features/payments/components/PaymentsTable';
+import { Input } from '@/components/ui/input';
+import { PaymentListParams } from '@/features/payments/api';
+import { useEffect, useState } from 'react';
 
 export default function PaymentsDashboardPage() {
   const { data: kpis, isLoading } = useQuery({
     queryKey: ['payment-kpis'],
     queryFn: () => getPaymentKPIs()
   });
+  const [searchInput, setSearchInput] = useState('');
+  const [params, setParams] = useState<PaymentListParams>({ page: 1, limit: 10 });
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setParams((current) => ({ ...current, page: 1, search: searchInput || undefined })), 300);
+    return () => window.clearTimeout(timeout);
+  }, [searchInput]);
 
   return (
     <div className="space-y-6 pb-20 mx-auto">
@@ -62,7 +71,16 @@ export default function PaymentsDashboardPage() {
                 <Link href="/erp/payments/methods"><Button variant="outline" size="sm">Settings</Button></Link>
              </div>
           </div>
-          <PaymentsTable />
+          <div className="mb-4 flex flex-wrap gap-2">
+            <Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Search reference, order or customer..." className="h-9 w-full sm:w-72" />
+            <select value={params.paymentType ?? ''} onChange={(event) => setParams((current) => ({ ...current, page: 1, paymentType: (event.target.value || undefined) as PaymentListParams['paymentType'] }))} className="h-9 rounded-md border border-border bg-surface px-3 text-sm">
+              <option value="">All payment types</option><option value="order">Orders</option><option value="wallet_funding">Wallet funding</option><option value="kyc_activation">KYC activation</option>
+            </select>
+            <select value={params.status ?? ''} onChange={(event) => setParams((current) => ({ ...current, page: 1, status: (event.target.value || undefined) as PaymentListParams['status'] }))} className="h-9 rounded-md border border-border bg-surface px-3 text-sm">
+              <option value="">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="successful">Successful</option><option value="failed">Failed</option><option value="refunded">Refunded</option>
+            </select>
+          </div>
+          <PaymentsTable params={params} onPageChange={(page) => setParams((current) => ({ ...current, page }))} />
         </div>
       </div>
     </div>
