@@ -23,10 +23,20 @@ export function StorefrontAccessGuard({ children }: { children: React.ReactNode 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const logout = useAuthStore((state) => state.logout);
   const roles = [activeRole, user?.userType, ...(user?.roles ?? [])];
-  // Authentication routes must remain available long enough for an ERP user to
-  // complete login and be redirected to their dashboard.
-  const isAuthRoute = pathname?.startsWith('/auth/');
-  const mustSignOut = !isAuthRoute && isAuthenticated && roles.some((role) => role && RESTRICTED_STOREFRONT_ROLES.has(role));
+  // This layout can remain mounted briefly while Next.js transitions an ERP
+  // user from /auth/login to /erp. Only enforce this rule on actual storefront
+  // pages; otherwise that transition would immediately sign the user out.
+  const isStorefrontRoute = Boolean(
+    pathname &&
+      !pathname.startsWith('/auth/') &&
+      !pathname.startsWith('/erp') &&
+      !pathname.startsWith('/portal') &&
+      !pathname.startsWith('/pos'),
+  );
+  const mustSignOut =
+    isStorefrontRoute &&
+    isAuthenticated &&
+    roles.some((role) => role && RESTRICTED_STOREFRONT_ROLES.has(role));
 
   useEffect(() => {
     if (!mustSignOut) return;
