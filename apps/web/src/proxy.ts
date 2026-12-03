@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
   const role = request.cookies.get('aba_auth_role')?.value;
   const pathname = request.nextUrl.pathname;
   const isPrivateRoute = pathname.startsWith('/erp') || pathname.startsWith('/portal') || pathname.startsWith('/pos');
-  const isStorefrontRoute = !pathname.startsWith('/erp') && !pathname.startsWith('/pos') && !pathname.startsWith('/api') && !pathname.startsWith('/_next');
+  const isStorefrontRoute = !pathname.startsWith('/auth/') && !pathname.startsWith('/erp') && !pathname.startsWith('/pos') && !pathname.startsWith('/api') && !pathname.startsWith('/_next');
 
   if (token && role && isStorefrontRoute && STOREFRONT_RESTRICTED_ROLES.has(role)) {
     const loginUrl = new URL('/auth/login', request.url);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store';
 import { logout as logoutRequest } from '@/features/auth/api/auth.api';
@@ -17,12 +17,16 @@ const RESTRICTED_STOREFRONT_ROLES = new Set([
 
 export function StorefrontAccessGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const logout = useAuthStore((state) => state.logout);
   const roles = [activeRole, user?.userType, ...(user?.roles ?? [])];
-  const mustSignOut = isAuthenticated && roles.some((role) => role && RESTRICTED_STOREFRONT_ROLES.has(role));
+  // Authentication routes must remain available long enough for an ERP user to
+  // complete login and be redirected to their dashboard.
+  const isAuthRoute = pathname?.startsWith('/auth/');
+  const mustSignOut = !isAuthRoute && isAuthenticated && roles.some((role) => role && RESTRICTED_STOREFRONT_ROLES.has(role));
 
   useEffect(() => {
     if (!mustSignOut) return;
