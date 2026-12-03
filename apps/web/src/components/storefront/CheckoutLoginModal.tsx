@@ -44,7 +44,6 @@ export function CheckoutLoginModal({
       if (!role) throw new Error('This user does not have an assigned user type or role.');
       await setAuthCookie(response.token, role, rememberMe);
       login(response.user, role);
-      if (!rememberMe) window.localStorage.removeItem('aba_ui_auth_state');
       onOpenChange(false);
       router.push('/checkout');
     } catch (cause) {

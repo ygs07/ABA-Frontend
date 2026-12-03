@@ -37,9 +37,6 @@ function StorefrontLoginContent() {
       if (!role) throw new Error('This user does not have an assigned user type or role.');
       await setAuthCookie(response.token, role, rememberMe);
       login(response.user, role);
-      if (!rememberMe) {
-        window.localStorage.removeItem('aba_ui_auth_state');
-      }
       router.push(nextPath ?? getUserHome(response.user));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred during sign in.');
