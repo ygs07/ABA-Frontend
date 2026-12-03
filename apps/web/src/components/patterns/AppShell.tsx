@@ -8,8 +8,7 @@ import { Sidebar } from './Sidebar';
 import { MerchantKycRestrictedView } from './MerchantKycRestrictedView';
 import { NoPermission } from './NoPermission';
 import { useAuthStore } from '@/features/auth/store';
-import { removeAuthCookie } from '@/features/auth/actions';
-import { logout as logoutRequest } from '@/features/auth/api/auth.api';
+import { clearAuthSession, logout as logoutRequest } from '@/features/auth/api/auth.api';
 import { isMerchantUnderReview, isAllowedPathForMerchantUnderReview } from '@/features/auth/utils';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -35,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     try {
       await logoutRequest();
     } finally {
-      await removeAuthCookie();
+      await clearAuthSession();
       logout();
       router.push('/auth/login');
     }

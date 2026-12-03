@@ -15,11 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { getUserHome, signup } from '@/features/auth/api/auth.api';
+import { getUserHome, persistAuthSession, signup } from '@/features/auth/api/auth.api';
 import { buildAuthHref, sanitizeNextPath } from '@/features/auth/redirect';
 import { SignupInput, signupSchema } from '@/features/auth/schemas';
 import { ReferralSignupField } from '@/features/auth/components/ReferralSignupField';
-import { setAuthCookie } from '@/features/auth/actions';
 import { useAuthStore } from '@/features/auth/store';
 
 interface RegistrationIssue {
@@ -112,7 +111,7 @@ function StorefrontRegisterContent() {
     try {
       const response = await signup(parsed.data satisfies SignupInput);
       const role = response.user.userType ?? response.user.roles[0] ?? 'Customer';
-      await setAuthCookie(response.token, role);
+      await persistAuthSession(response.token, role);
       login(response.user, role);
       router.push(nextPath ?? getUserHome(response.user));
     } catch (err) {

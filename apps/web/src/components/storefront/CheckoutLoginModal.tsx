@@ -13,9 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { login as loginRequest } from '@/features/auth/api/auth.api';
+import { login as loginRequest, persistAuthSession } from '@/features/auth/api/auth.api';
 import { useAuthStore } from '@/features/auth/store';
-import { setAuthCookie } from '@/features/auth/actions';
 import { useRouter } from 'next/navigation';
 
 export function CheckoutLoginModal({
@@ -42,7 +41,7 @@ export function CheckoutLoginModal({
       const response = await loginRequest({ identifier: identifier.trim(), password, rememberMe });
       const role = response.user.userType ?? response.user.roles[0];
       if (!role) throw new Error('This user does not have an assigned user type or role.');
-      await setAuthCookie(response.token, role, rememberMe);
+      await persistAuthSession(response.token, role, rememberMe);
       login(response.user, role);
       onOpenChange(false);
       router.push('/checkout');

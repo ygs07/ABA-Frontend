@@ -115,6 +115,30 @@ export const login = async (data: LoginInput): Promise<LoginResponse> => {
   };
 };
 
+export async function persistAuthSession(
+  token: string,
+  role: string,
+  rememberMe = false,
+): Promise<void> {
+  const response = await fetch('/api/v1/auth/session', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, role, rememberMe }),
+  });
+
+  if (!response.ok) {
+    throw new Error('Unable to establish your secure session. Please try again.');
+  }
+}
+
+export async function clearAuthSession(): Promise<void> {
+  await fetch('/api/v1/auth/session', {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+}
+
 export function getUserHome(user: User): string {
   switch (user.userType) {
     case "Customer":

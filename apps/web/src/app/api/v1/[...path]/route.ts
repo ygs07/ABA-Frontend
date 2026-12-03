@@ -1,12 +1,72 @@
 import { proxyApiRequest } from '@/lib/server/apiProxy';
+import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
+const STANDARD_SESSION_MAX_AGE = 60 * 60 * 8;
+const REMEMBERED_SESSION_MAX_AGE = 60 * 60 * 24 * 7;
+
+function isSessionRoute(path: string[]) {
+  return path.length === 2 && path[0] === 'auth' && path[1] === 'session';
+}
+
 async function proxy(request: Request, context: RouteContext) {
   const { path } = await context.params;
   return proxyApiRequest(request, path);
+}
+
+async function createSession(request: Request, context: RouteContext) {
+  const { path } = await context.params;
+  if (!isSessionRoute(path)) return proxyApiRequest(request, path);
+
+  const body = (await request.json().catch(() => null)) as {
+    token?: unknown;
+    role?: unknown;
+    rememberMe?: unknown;
+  } | null;
+  if (!body || typeof body.token !== 'string' || !body.token || typeof body.role !== 'string' || !body.role) {
+    return NextResponse.json({ message: 'A token and role are required.' }, { status: 400 });
+  }
+
+  const response = NextResponse.json({ success: true });
+  const maxAge = body.rememberMe ? REMEMBERED_SESSION_MAX_AGE : STANDARD_SESSION_MAX_AGE;
+  response.cookies.set('aba_auth_token', body.token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge,
+  });
+  response.cookies.set('aba_auth_role', body.role, {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge,
+  });
+  return response;
+}
+
+async function clearSession(request: Request, context: RouteContext) {
+  const { path } = await context.params;
+  if (!isSessionRoute(path)) return proxyApiRequest(request, path);
+
+  const response = NextResponse.json({ success: true });
+  for (const [name, httpOnly] of [
+    ['aba_auth_token', true],
+    ['aba_auth_role', false],
+  ] as const) {
+    response.cookies.set(name, '', {
+      httpOnly,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    });
+  }
+  return response;
 }
 
 export async function GET(request: Request, context: RouteContext) {
@@ -14,7 +74,7 @@ export async function GET(request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  return proxy(request, context);
+  return createSession(request, context);
 }
 
 export async function PUT(request: Request, context: RouteContext) {
@@ -26,7 +86,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
-  return proxy(request, context);
+  return clearSession(request, context);
 }
 
 export async function HEAD(request: Request, context: RouteContext) {

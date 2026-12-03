@@ -7,10 +7,9 @@ import { AlertCircle, Mail } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
-import { getUserHome, login as loginRequest } from '@/features/auth/api/auth.api';
+import { getUserHome, login as loginRequest, persistAuthSession } from '@/features/auth/api/auth.api';
 import { buildAuthHref, sanitizeNextPath } from '@/features/auth/redirect';
 import { useAuthStore } from '@/features/auth/store';
-import { setAuthCookie } from '@/features/auth/actions';
 
 const isMock = process.env.NEXT_PUBLIC_API_MODE === 'mock';
 
@@ -35,7 +34,7 @@ function StorefrontLoginContent() {
       const response = await loginRequest({ identifier: identifier.trim(), password, rememberMe });
       const role = response.user.userType ?? response.user.roles[0];
       if (!role) throw new Error('This user does not have an assigned user type or role.');
-      await setAuthCookie(response.token, role, rememberMe);
+      await persistAuthSession(response.token, role, rememberMe);
       login(response.user, role);
       router.push(nextPath ?? getUserHome(response.user));
     } catch (err) {

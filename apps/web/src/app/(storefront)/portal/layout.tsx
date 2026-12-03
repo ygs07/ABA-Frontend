@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, ShoppingBag, Wallet, Users, Settings, Bell, LogOut, Medal, ShieldCheck, Heart } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/store';
-import { getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.api';
-import { removeAuthCookie } from '@/features/auth/actions';
+import { clearAuthSession, getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.api';
 import { useQuery } from '@tanstack/react-query';
 import { getOwnKycProfile } from '@/features/portal/api';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -46,7 +45,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     try {
       await logoutRequest();
     } finally {
-      await removeAuthCookie();
+      await clearAuthSession();
       logout();
       router.push('/');
     }

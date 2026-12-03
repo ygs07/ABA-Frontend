@@ -11,9 +11,8 @@ import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { useCartStore } from '@/features/cart/store';
 import { useAuthStore } from '@/features/auth/store';
-import { getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.api';
+import { clearAuthSession, getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.api';
 import { buildAuthHref } from '@/features/auth/redirect';
-import { removeAuthCookie } from '@/features/auth/actions';
 import { MegaMenu } from './MegaMenu';
 import { CategorySearchSelect } from './CategorySearchSelect';
 import { MobileMenu } from './MobileMenu';
@@ -90,7 +89,7 @@ export function StorefrontHeader() {
     try {
       await logoutRequest();
     } finally {
-      await removeAuthCookie();
+      await clearAuthSession();
       logout();
       router.push('/');
     }

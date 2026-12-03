@@ -19,8 +19,10 @@ async function redirectToLoginAfterUnauthorizedResponse() {
   window.localStorage.removeItem('aba_ui_auth_state');
   document.cookie = 'aba_auth_role=; Max-Age=0; path=/';
   try {
-    const { removeAuthCookie } = await import('@/features/auth/actions');
-    await removeAuthCookie();
+    await fetch('/api/v1/auth/session', {
+      method: 'DELETE',
+      credentials: 'include',
+    });
   } finally {
     const currentPath = `${window.location.pathname}${window.location.search}`;
     const loginPath = `/auth/login?next=${encodeURIComponent(currentPath)}`;
