@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 const CUSTOMER_ROLE = 'Customer';
+const STOREFRONT_RESTRICTED_ROLES = new Set([
+  'Admin',
+  'Super Admin',
+  'Merchant',
+  'Vendor',
+  'Merchant user',
+]);
 
 /**
  * Optimistically guards private application shells. The backend remains the
@@ -10,8 +17,19 @@ const CUSTOMER_ROLE = 'Customer';
 export function proxy(request: NextRequest) {
   const token = request.cookies.get('aba_auth_token')?.value;
   const role = request.cookies.get('aba_auth_role')?.value;
+  const pathname = request.nextUrl.pathname;
+  const isPrivateRoute = pathname.startsWith('/erp') || pathname.startsWith('/portal') || pathname.startsWith('/pos');
+  const isStorefrontRoute = !pathname.startsWith('/erp') && !pathname.startsWith('/pos') && !pathname.startsWith('/api') && !pathname.startsWith('/_next');
 
-  if (!token) {
+  if (token && role && isStorefrontRoute && STOREFRONT_RESTRICTED_ROLES.has(role)) {
+    const loginUrl = new URL('/auth/login', request.url);
+    const response = NextResponse.redirect(loginUrl);
+    response.cookies.delete('aba_auth_token');
+    response.cookies.delete('aba_auth_role');
+    return response;
+  }
+
+  if (!token && isPrivateRoute) {
     const loginUrl = new URL('/auth/login', request.url);
     loginUrl.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
@@ -32,5 +50,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/erp/:path*', '/portal/:path*', '/pos/:path*'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };
