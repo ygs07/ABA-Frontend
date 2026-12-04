@@ -11,7 +11,6 @@ import { getShopProducts, getShopMerchants } from '@/features/shop/api';
 import { getCategoryMenu } from '@/features/category/api';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
-import { AdsBanner } from './_components/AdsBanner';
 import { ProductCarouselSection } from './_components/ProductCarouselSection';
 import { PopularBrands } from './_components/PopularBrands';
 import { RelatedSearches } from './_components/RelatedSearches';
@@ -298,7 +297,7 @@ function ShopContent() {
               </div>
             </div>
 
-            <AdsBanner />
+            {/* <AdsBanner /> */}
             <ProductCarouselSection title="Best Selling" sliceStart={0} sliceEnd={10} />
             <ProductCarouselSection title="Limited Time Deals" sliceStart={4} sliceEnd={12} />
 
