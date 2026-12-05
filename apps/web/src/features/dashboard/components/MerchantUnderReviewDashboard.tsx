@@ -80,7 +80,7 @@ export function MerchantUnderReviewDashboard({ user }: MerchantUnderReviewDashbo
           </div>
 
           <div className="flex shrink-0 flex-wrap gap-2 w-full sm:w-auto">
-            <Link href="/merchants/onboarding?edit=true" className="w-full sm:w-auto">
+            <Link href="/erp/onboarding" className="w-full sm:w-auto">
               <Button size="sm" className="w-full sm:w-auto">
                 <FilePenLine className="w-4 h-4 mr-1.5" />
                 {isRejected ? 'Correct Submission' : 'Edit Submitted Details'}

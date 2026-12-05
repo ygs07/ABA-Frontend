@@ -19,18 +19,13 @@ export function proxy(request: NextRequest) {
   const role = request.cookies.get('aba_auth_role')?.value;
   const pathname = request.nextUrl.pathname;
   const isPrivateRoute = pathname.startsWith('/erp') || pathname.startsWith('/portal') || pathname.startsWith('/pos');
-  const isGuestOnlyRoute = pathname === '/auth/login' || pathname === '/auth/register';
+  const isGuestOnlyRoute =
+    pathname === '/auth/login' ||
+    pathname === '/auth/register' ||
+    pathname.startsWith('/merchants/onboarding');
   const isStorefrontRoute = !pathname.startsWith('/auth/') && !pathname.startsWith('/erp') && !pathname.startsWith('/pos') && !pathname.startsWith('/api') && !pathname.startsWith('/_next');
-  // Merchant applicants must remain signed in to edit a pending/rejected
-  // onboarding application. The backend scopes this endpoint to their own
-  // application, so this exception does not grant storefront access.
-  const isMerchantOnboardingRoute = pathname.startsWith('/merchants/onboarding');
-  const canAccessOwnOnboarding =
-    isMerchantOnboardingRoute && (role === 'Merchant' || role === 'Vendor');
-
-  // Login and registration are guest-only pages. An already authenticated
-  // visitor should never land back on them after a dashboard navigation or
-  // refresh.
+  // Login, registration, and merchant onboarding submission are guest-only
+  // pages. Signed-in merchants edit their submission from the ERP dashboard.
   if (token && role && isGuestOnlyRoute) {
     const destination = role === CUSTOMER_ROLE ? '/portal/dashboard' : '/erp/dashboard';
     return NextResponse.redirect(new URL(destination, request.url));
@@ -40,8 +35,7 @@ export function proxy(request: NextRequest) {
     token &&
     role &&
     isStorefrontRoute &&
-    STOREFRONT_RESTRICTED_ROLES.has(role) &&
-    !canAccessOwnOnboarding
+    STOREFRONT_RESTRICTED_ROLES.has(role)
   ) {
     const loginUrl = new URL('/auth/login', request.url);
     const response = NextResponse.redirect(loginUrl);

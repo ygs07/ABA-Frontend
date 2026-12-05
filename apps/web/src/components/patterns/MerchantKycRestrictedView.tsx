@@ -32,7 +32,7 @@ export function MerchantKycRestrictedView() {
               Check Review Status
             </Button>
           </Link>
-          <Link href="/merchants/onboarding?edit=true" className="w-full sm:w-auto">
+          <Link href="/erp/onboarding" className="w-full sm:w-auto">
             <Button className="w-full sm:w-auto">
               <FilePenLine className="mr-2 h-4 w-4" />
               Edit onboarding submission

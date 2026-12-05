@@ -43,6 +43,7 @@ export default function OnboardingApplicationDetailPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [approveOpen, setApproveOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -63,6 +64,8 @@ export default function OnboardingApplicationDetailPage() {
       });
       toast.success(status === 3 ? 'Merchant approved and activated.' : 'Application rejected.');
       setApproveOpen(false);
+      setRejectOpen(false);
+      setRejectionReason('');
       await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to review application.'); }
     finally { setIsSaving(false); }
@@ -86,9 +89,10 @@ export default function OnboardingApplicationDetailPage() {
     </section>
 
     {application.rejection_reason && <section className="rounded-xl border border-error/30 bg-error-50 p-5 text-sm text-error">Rejection reason: {application.rejection_reason}</section>}
-    {canReview && <section className="rounded-xl border border-border bg-white p-5"><h2 className="mb-3 font-bold">Review application</h2><textarea value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} placeholder="Rejection reason (required when rejecting)" className="mb-3 min-h-24 w-full rounded-lg border border-border p-3 text-sm" /><div className="flex flex-wrap gap-2"><Button disabled={isSaving} onClick={() => setApproveOpen(true)}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve &amp; activate</Button><Button variant="destructive" disabled={isSaving} onClick={() => void review(4)}><XCircle className="mr-1.5 h-4 w-4" />Reject</Button></div></section>}
+    {canReview && <section className="rounded-xl border border-border bg-white p-5"><h2 className="mb-3 font-bold">Review application</h2><div className="flex flex-wrap gap-2"><Button disabled={isSaving} onClick={() => setApproveOpen(true)}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve &amp; activate</Button><Button variant="destructive" disabled={isSaving} onClick={() => setRejectOpen(true)}><XCircle className="mr-1.5 h-4 w-4" />Reject</Button></div></section>}
 
     <Dialog open={approveOpen} onOpenChange={setApproveOpen}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Approve and activate merchant?</DialogTitle><DialogDescription>This activates {application.business_name} as a merchant. The applicant will receive an approval email and gain access to their merchant workspace.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setApproveOpen(false)} disabled={isSaving}>Cancel</Button><Button onClick={() => void review(3)} disabled={isSaving}>{isSaving ? 'Activating…' : 'Approve & activate'}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={rejectOpen} onOpenChange={setRejectOpen}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Reject onboarding application?</DialogTitle><DialogDescription>Explain what the applicant needs to correct. This reason will be included in their email and shown in their dashboard.</DialogDescription></DialogHeader><textarea autoFocus value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} placeholder="Enter rejection reason" className="min-h-28 w-full rounded-lg border border-border p-3 text-sm" /><DialogFooter><Button variant="outline" onClick={() => setRejectOpen(false)} disabled={isSaving}>Cancel</Button><Button variant="destructive" onClick={() => void review(4)} disabled={isSaving || !rejectionReason.trim()}>{isSaving ? 'Rejecting…' : 'Reject application'}</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }
 
