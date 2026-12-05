@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+// import { Loader2 } from 'lucide-react';
 import { getShopProducts } from '@/features/shop/api';
 import { ProductCard } from '@/components/storefront/ProductCard';
 import { ItemCarousel } from '@/components/patterns/ItemCarousel';
