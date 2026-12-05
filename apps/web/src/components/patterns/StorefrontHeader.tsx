@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { useCartStore } from '@/features/cart/store';
 import { useAuthStore } from '@/features/auth/store';
-import { clearAuthSession, getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.api';
+import { clearAuthSession, getAuthenticatedUser, getUserHome, logout as logoutRequest } from '@/features/auth/api/auth.api';
 import { buildAuthHref } from '@/features/auth/redirect';
 import { MegaMenu } from './MegaMenu';
 import { CategorySearchSelect } from './CategorySearchSelect';
@@ -45,6 +45,22 @@ export function StorefrontHeader() {
   );
 
   const isLoggedIn = mounted && isAuthenticated;
+
+  useEffect(() => {
+    // Do not validate while the login or registration page is establishing a
+    // new session. Doing so can race the navigation and clear a valid session.
+    if (!mounted || !isAuthenticated || pathname?.startsWith('/auth/')) return;
+    let active = true;
+    void getAuthenticatedUser().then((sessionUser) => {
+      if (!active || sessionUser !== null) return;
+      // Zustand intentionally persists only display metadata. Clear it when
+      // the secure server session no longer exists so the navbar cannot show
+      // a signed-in user after logout or session expiry.
+      void clearAuthSession();
+      logout();
+    });
+    return () => { active = false; };
+  }, [isAuthenticated, logout, mounted, pathname]);
 
   useEffect(() => {
     let timeout: NodeJS.Timeout;

@@ -85,7 +85,9 @@ export const merchantOnboardingSchema = z
     city: z.string().trim().min(2, 'City is required'),
     state: z.string().min(2, 'State is required'),
     bankName: z.string().min(2, 'Settlement bank name is required'),
+    bankCode: z.string().min(1, 'Select a settlement bank'),
     accountNumber: z.string().trim().regex(/^\d{10}$/, 'Account number must be exactly 10 digits'),
+    bankAccountName: z.string().min(1, 'Verify the settlement account before proceeding'),
 
     // Step 4: Product Information
     productDescription: z.string().trim().min(10, 'Please describe primary products sold (min 10 characters)'),
@@ -94,6 +96,7 @@ export const merchantOnboardingSchema = z
 
     // Step 5: Certifications & Operational Verification
     certificationTypes: z.array(z.string()).min(1, 'Select at least one certification'),
+    certificationRegistrationNumbers: z.record(z.string(), z.string()),
     certificationNumber: z.string().optional(),
     certificationDocumentName: z.string().optional(),
     certificationDocumentNames: z.record(z.string(), z.string()).optional(),
@@ -135,11 +138,14 @@ export const merchantOnboardingSchema = z
       (cert) => cert !== 'None / Artisanal Guild',
     );
     if (hasRegulatoryCert) {
-      if (!data.certificationNumber || data.certificationNumber.trim().length < 3) {
+      const missingRegistrationNumber = data.certificationTypes
+        .filter((cert) => cert !== 'None / Artisanal Guild')
+        .some((cert) => (data.certificationRegistrationNumbers[cert] ?? '').trim().length < 3);
+      if (missingRegistrationNumber) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ['certificationNumber'],
-          message: 'Certification / registration number is required',
+          path: ['certificationRegistrationNumbers'],
+          message: 'Enter a registration number for every selected certification',
         });
       }
       const missingCertificationDocument = data.certificationTypes

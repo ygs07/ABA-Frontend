@@ -88,6 +88,14 @@ function responseHeaders(upstream: Response): Headers {
   });
 
   const setCookies = (upstream.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.() ?? [];
+  // Some production fetch runtimes do not expose Headers.getSetCookie(), even
+  // though the raw Set-Cookie header is present. Authentication then appeared
+  // to work until the access token expired because the refresh cookie was
+  // silently dropped by this proxy.
+  if (!setCookies.length) {
+    const setCookie = upstream.headers.get('set-cookie');
+    if (setCookie) setCookies.push(setCookie);
+  }
   for (const cookie of setCookies) {
     // The Nest API scopes its refresh token to `/auth`. Re-scope it to this
     // application's proxied auth namespace so refresh and logout receive it.

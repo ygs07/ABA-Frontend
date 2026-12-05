@@ -22,6 +22,7 @@ export function OnboardingStepCertifications({
   const { register, watch, setValue, formState: { errors } } = form;
   const certificationTypes = watch('certificationTypes') ?? [];
   const certificationDocumentNames = watch('certificationDocumentNames') ?? {};
+  const certificationRegistrationNumbers = watch('certificationRegistrationNumbers') ?? {};
   const certifications = [
     'None / Artisanal Guild',
     'NAFDAC (Regulated Goods)',
@@ -67,44 +68,49 @@ export function OnboardingStepCertifications({
 
       {hasCert && (
         <div className="space-y-4 p-4 rounded-xl border border-brand-200 bg-brand-50/40">
-          <div>
-            <label className="block text-sm font-semibold text-text mb-1.5">
-              Certification / Registration Number
-            </label>
-            <div className="relative">
-              <Award className="w-4 h-4 text-text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                {...register('certificationNumber')}
-                placeholder="e.g. NAFDAC-A1-998822 or SON-CAP-456"
-                className="w-full h-11 pl-10 pr-4 rounded-lg border border-border text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
+          {certificationTypes.filter((certification) => certification !== 'None / Artisanal Guild').map((certification) => (
+            <div key={certification} className="space-y-3 rounded-lg border border-brand-100 bg-white p-3">
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-text">
+                  {certification} registration number <span className="text-error">*</span>
+                </label>
+                <div className="relative">
+                  <Award className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+                  <input
+                    value={certificationRegistrationNumbers[certification] ?? ''}
+                    onChange={(event) => setValue(
+                      'certificationRegistrationNumbers',
+                      { ...certificationRegistrationNumbers, [certification]: event.target.value },
+                      { shouldValidate: true },
+                    )}
+                    placeholder="Enter registration number"
+                    className="h-11 w-full rounded-lg border border-border pl-10 pr-4 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                  />
+                </div>
+              </div>
+              <OnboardingFileUpload
+                title={`Upload ${certification} document`}
+                subtitle="Attach the valid certificate or registration document (.pdf, .jpg, .png)"
+                fileName={certificationDocumentNames[certification] || certificationDocuments[certification]?.name || null}
+                isUploaded={Boolean(certificationDocumentNames[certification] || certificationDocuments[certification])}
+                accept=".pdf,.jpg,.jpeg,.png"
+                onFileSelect={(file) => {
+                  const names = form.getValues('certificationDocumentNames') ?? {};
+                  form.setValue('certificationDocumentNames', { ...names, [certification]: file.name }, { shouldValidate: true });
+                  onUploadCert(certification, file);
+                }}
+                onRemove={() => {
+                  const names = { ...(form.getValues('certificationDocumentNames') ?? {}) };
+                  delete names[certification];
+                  form.setValue('certificationDocumentNames', names, { shouldValidate: true });
+                  onRemoveCert(certification);
+                }}
               />
             </div>
-            {errors.certificationNumber && (
-              <p className="text-error text-xs mt-1">{errors.certificationNumber.message}</p>
-            )}
-          </div>
-
-          {certificationTypes.filter((certification) => certification !== 'None / Artisanal Guild').map((certification) => (
-            <OnboardingFileUpload
-              key={certification}
-              title={`Upload ${certification} document`}
-              subtitle="Attach the valid certificate or registration document (.pdf, .jpg, .png)"
-              fileName={certificationDocumentNames[certification] || certificationDocuments[certification]?.name || null}
-              isUploaded={Boolean(certificationDocumentNames[certification] || certificationDocuments[certification])}
-              accept=".pdf,.jpg,.jpeg,.png"
-              onFileSelect={(file) => {
-                const names = form.getValues('certificationDocumentNames') ?? {};
-                form.setValue('certificationDocumentNames', { ...names, [certification]: file.name }, { shouldValidate: true });
-                onUploadCert(certification, file);
-              }}
-              onRemove={() => {
-                const names = { ...(form.getValues('certificationDocumentNames') ?? {}) };
-                delete names[certification];
-                form.setValue('certificationDocumentNames', names, { shouldValidate: true });
-                onRemoveCert(certification);
-              }}
-            />
           ))}
+          {typeof errors.certificationRegistrationNumbers?.message === 'string' && (
+            <p className="text-error text-xs -mt-2">{errors.certificationRegistrationNumbers.message}</p>
+          )}
           {errors.certificationDocumentName && (
             <p className="text-error text-xs -mt-2">{errors.certificationDocumentName.message}</p>
           )}

@@ -16,8 +16,8 @@ type ResolvedAccount = { accountName: string; accountNumber: string; bankCode: s
 export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
   const { register, watch, setValue, formState: { errors } } = form;
   const [banks, setBanks] = useState<PaystackBank[]>([]);
-  const [bankCode, setBankCode] = useState('');
-  const [accountName, setAccountName] = useState('');
+  const bankCode = watch('bankCode');
+  const accountName = watch('bankAccountName');
   const [isLoadingBanks, setIsLoadingBanks] = useState(true);
   const [isResolvingAccount, setIsResolvingAccount] = useState(false);
   const [accountResolutionError, setAccountResolutionError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
   }, []);
 
   useEffect(() => {
-    setAccountName('');
+    setValue('bankAccountName', '', { shouldValidate: true });
     setAccountResolutionError(null);
     if (!bankCode || !/^\d{10}$/.test(accountNumber ?? '')) return;
 
@@ -51,7 +51,7 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
         `/api/v1/merchant-onboarding/applications/resolve-bank-account?accountNumber=${encodeURIComponent(accountNumber)}&bankCode=${encodeURIComponent(bankCode)}`,
       )
         .then((resolvedAccount) => {
-          if (isMounted) setAccountName(resolvedAccount.accountName);
+          if (isMounted) setValue('bankAccountName', resolvedAccount.accountName, { shouldValidate: true });
         })
         .catch(() => {
           if (isMounted) setAccountResolutionError('We could not verify this account. Check the bank and account number.');
@@ -65,10 +65,10 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
       isMounted = false;
       window.clearTimeout(timeoutId);
     };
-  }, [accountNumber, bankCode]);
+  }, [accountNumber, bankCode, setValue]);
 
   const selectBank = (selectedBankCode: string) => {
-    setBankCode(selectedBankCode);
+    setValue('bankCode', selectedBankCode, { shouldValidate: true });
     const selectedBank = banks.find((bank) => bank.code === selectedBankCode);
     setValue('bankName', selectedBank?.name ?? '', { shouldValidate: true });
   };
@@ -182,9 +182,13 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
           </div>
         </div>
         <input type="hidden" {...register('bankName')} />
+        <input type="hidden" {...register('bankCode')} />
+        <input type="hidden" {...register('bankAccountName')} />
         {isResolvingAccount && <p className="mt-2 text-xs text-text-muted">Verifying account details…</p>}
         {accountName && <p className="mt-2 rounded-lg bg-success-bg px-3 py-2 text-sm font-medium text-success">Account verified: {accountName}</p>}
         {accountResolutionError && <p className="mt-2 text-xs text-error">{accountResolutionError}</p>}
+        {errors.bankCode && <p className="mt-2 text-xs text-error">{errors.bankCode.message}</p>}
+        {errors.bankAccountName && <p className="mt-2 text-xs text-error">{errors.bankAccountName.message}</p>}
       </div>
     </div>
   );

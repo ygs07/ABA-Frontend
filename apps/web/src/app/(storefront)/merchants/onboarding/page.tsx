@@ -47,6 +47,8 @@ interface OnboardingApplicationResponse {
   city: string;
   state: string;
   bank_name: string;
+  bank_code?: string | null;
+  bank_account_name?: string | null;
   account_number: string;
   product_description: string;
   capacity: string;
@@ -54,8 +56,16 @@ interface OnboardingApplicationResponse {
   certifications?: string[];
   certification_type?: string;
   certification_number?: string | null;
+  certification_registration_numbers?: Record<string, string>;
   confirm_supply_capacity: boolean;
   agree_to_fulfillment_sla: boolean;
+}
+
+interface OnboardingSubmissionResponse {
+  credentials?: {
+    username: string;
+    temporaryPassword: string;
+  };
 }
 
 function normalizeIdentityDocumentType(value: string | undefined): MerchantOnboardingData['idType'] {
@@ -82,12 +92,15 @@ const DEFAULT_VALUES: MerchantOnboardingData = {
   city: '',
   state: '',
   bankName: '',
+  bankCode: '',
   accountNumber: '',
+  bankAccountName: '',
   productDescription: '',
   capacity: '',
   samplePhotosCount: 0,
   certificationTypes: ['None / Artisanal Guild'],
   certificationNumber: '',
+  certificationRegistrationNumbers: {},
   certificationDocumentName: undefined,
   certificationDocumentNames: {},
   confirmSupplyCapacity: false,
@@ -98,12 +111,19 @@ function MerchantOnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAuthStore((state) => state.user);
-  const isEditingApplication = searchParams.get('edit') === 'true' && user?.userType === 'Merchant';
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const isMerchantApplicant = user?.userType === 'Merchant' || activeRole === 'Merchant';
+  const isEditingApplication = searchParams.get('edit') === 'true' && isMerchantApplicant;
   const hasRestoredRef = useRef(false);
-  const [currentStep, setCurrentStep] = useState(0);
+  const requestedStep = Number(searchParams.get('step'));
+  const initialStep = Number.isInteger(requestedStep) && requestedStep >= 0 && requestedStep < ONBOARDING_STEPS.length
+    ? requestedStep
+    : 0;
+  const [currentStep, setCurrentStep] = useState(initialStep);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [credentials, setCredentials] = useState<OnboardingSubmissionResponse['credentials']>();
 
   const [cacUploaded, setCacUploaded] = useState(false);
   const [idUploaded, setIdUploaded] = useState(false);
@@ -119,6 +139,10 @@ function MerchantOnboardingContent() {
     mode: 'onTouched',
     defaultValues: DEFAULT_VALUES,
   });
+
+  useEffect(() => {
+    if (isEditingApplication) setCurrentStep(initialStep);
+  }, [initialStep, isEditingApplication]);
 
   useEffect(() => {
     if (isEditingApplication || hasRestoredRef.current) return;
@@ -195,9 +219,9 @@ function MerchantOnboardingContent() {
         whatsappPhoneNumber: application.whatsapp_phone_number ?? application.contact_phone_number ?? application.phone,
         email: application.email,
         idType: normalizeIdentityDocumentType(application.id_type), idNumber: application.id_number, address: application.address, marketCluster: application.market_cluster,
-        city: application.city, state: application.state, bankName: application.bank_name, accountNumber: application.account_number,
+        city: application.city, state: application.state, bankName: application.bank_name, bankCode: application.bank_code ?? '', accountNumber: application.account_number, bankAccountName: application.bank_account_name ?? '',
         productDescription: application.product_description, capacity: application.capacity, samplePhotosCount: application.sample_photos_count,
-        certificationTypes: application.certifications?.length ? application.certifications : [application.certification_type], certificationNumber: application.certification_number ?? '',
+        certificationTypes: application.certifications?.length ? application.certifications : [application.certification_type], certificationNumber: application.certification_number ?? '', certificationRegistrationNumbers: application.certification_registration_numbers ?? {},
         confirmSupplyCapacity: application.confirm_supply_capacity, agreeToFulfillmentSla: application.agree_to_fulfillment_sla,
       });
       setPhotosCount(application.sample_photos_count);
@@ -219,14 +243,16 @@ function MerchantOnboardingContent() {
           if (value !== undefined && value !== null) payload.append(key, String(value));
         });
         payload.set('certificationTypes', JSON.stringify(normalizedValues.certificationTypes));
+        payload.set('certificationRegistrationNumbers', JSON.stringify(normalizedValues.certificationRegistrationNumbers));
         if (cacDocument) payload.append('cacDocument', cacDocument);
         if (identityDocument) payload.append('identityDocument', identityDocument);
         Object.values(certificationDocuments).forEach((document) => payload.append('certificationDocument', document));
         samplePhotos.forEach((photo) => payload.append('samplePhotos', photo));
-        await fetchApi(isEditingApplication ? '/api/v1/merchant-onboarding/applications/me' : '/api/v1/merchant-onboarding/applications', {
+        const response = await fetchApi<OnboardingSubmissionResponse>(isEditingApplication ? '/api/v1/merchant-onboarding/applications/me' : '/api/v1/merchant-onboarding/applications', {
           method: isEditingApplication ? 'PATCH' : 'POST',
           body: payload,
         });
+        if (!isEditingApplication) setCredentials(response.credentials);
       }
       try {
         window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
@@ -249,12 +275,12 @@ function MerchantOnboardingContent() {
     let fields: (keyof MerchantOnboardingData)[] = [];
     if (currentStep === 0) fields = ['businessName', 'businessType', 'rcNumber', 'cacDocumentName'];
     if (currentStep === 1) fields = ['ownerName', 'contactPhoneNumber', 'whatsappPhoneNumber', 'email', 'idType', 'idNumber', 'idDocumentName'];
-    if (currentStep === 2) fields = ['address', 'marketCluster', 'city', 'state', 'bankName', 'accountNumber'];
+    if (currentStep === 2) fields = ['address', 'marketCluster', 'city', 'state', 'bankName', 'bankCode', 'accountNumber', 'bankAccountName'];
     if (currentStep === 3) fields = ['productDescription', 'capacity', 'samplePhotosCount'];
     if (currentStep === 4) {
       fields = [
         'certificationTypes',
-        'certificationNumber',
+        'certificationRegistrationNumbers',
         'certificationDocumentName',
         'confirmSupplyCapacity',
         'agreeToFulfillmentSla',
@@ -285,7 +311,7 @@ function MerchantOnboardingContent() {
     if (isEditingApplication) {
       return <div className="mx-auto mt-28 max-w-lg rounded-xl border border-success-border bg-success-bg p-8 text-center"><h1 className="text-xl font-bold text-success-dark">Application updated</h1><p className="mt-2 text-sm text-text-muted">Your details have been submitted for review.</p><Button className="mt-6" onClick={() => router.push('/erp/onboarding')}>Back to application status</Button></div>;
     }
-    return <OnboardingSuccess isProvisional={form.getValues('isProvisional')} />;
+    return <OnboardingSuccess isProvisional={form.getValues('isProvisional')} credentials={credentials} />;
   }
 
   const activeStepMeta = ONBOARDING_STEPS[currentStep];

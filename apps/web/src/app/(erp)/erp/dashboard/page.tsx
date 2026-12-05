@@ -5,7 +5,10 @@ import { redirect } from 'next/navigation';
 
 export default async function ErpDashboardPage() {
   const cookieStore = await cookies();
-  if (!cookieStore.get('aba_auth_token')?.value) {
+  // Do not redirect a persisted dashboard session before the browser has had
+  // a chance to renew its short-lived access token through the refresh cookie.
+  // The dashboard's API requests remain backend-authenticated.
+  if (!cookieStore.get('aba_auth_token')?.value && !cookieStore.get('aba_auth_role')?.value) {
     redirect('/auth/login?next=/erp/dashboard');
   }
 

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Lock, Clock, ArrowLeft, FilePenLine } from 'lucide-react';
+import { Lock, Clock, FilePenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function MerchantKycRestrictedView() {
@@ -26,22 +26,16 @@ export function MerchantKycRestrictedView() {
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link href="/erp/dashboard" className="w-full sm:w-auto">
-            <Button variant="outline" className="w-full sm:w-auto">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Dashboard
-            </Button>
-          </Link>
           <Link href="/erp/onboarding" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto">
+            <Button variant="outline" className="w-full sm:w-auto">
               <Clock className="mr-2 h-4 w-4" />
               Check Review Status
             </Button>
           </Link>
           <Link href="/merchants/onboarding?edit=true" className="w-full sm:w-auto">
-            <Button variant="ghost" className="w-full sm:w-auto text-text-muted">
+            <Button className="w-full sm:w-auto">
               <FilePenLine className="mr-2 h-4 w-4" />
-              Edit KYC Details
+              Edit onboarding submission
             </Button>
           </Link>
         </div>

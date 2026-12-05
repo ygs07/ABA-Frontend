@@ -12,6 +12,50 @@ export class ApiError extends Error {
 export const API_MODE = process.env.NEXT_PUBLIC_API_MODE || "api";
 
 let isRedirectingForUnauthorizedResponse = false;
+let refreshSessionPromise: Promise<boolean> | null = null;
+
+function cookieValue(name: string): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  return document.cookie
+    .split(';')
+    .map((cookie) => cookie.trim())
+    .find((cookie) => cookie.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
+
+async function refreshAuthenticatedSession(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  if (refreshSessionPromise) return refreshSessionPromise;
+
+  refreshSessionPromise = (async () => {
+    try {
+      const refreshResponse = await fetch('/api/v1/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!refreshResponse.ok) return false;
+
+      const refreshPayload = (await refreshResponse.json()) as { access_token?: string; data?: { access_token?: string } };
+      const token = refreshPayload.access_token ?? refreshPayload.data?.access_token;
+      const role = cookieValue('aba_auth_role');
+      if (!token || !role) return false;
+
+      const sessionResponse = await fetch('/api/v1/auth/session', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, role: decodeURIComponent(role), rememberMe: true }),
+      });
+      return sessionResponse.ok;
+    } catch {
+      return false;
+    } finally {
+      refreshSessionPromise = null;
+    }
+  })();
+
+  return refreshSessionPromise;
+}
 
 async function redirectToLoginAfterUnauthorizedResponse() {
   if (typeof window === 'undefined' || isRedirectingForUnauthorizedResponse) return;
@@ -79,6 +123,7 @@ function resolveRequestUrl(endpoint: string): string {
 export async function fetchApi<T>(
   endpoint: string,
   options?: RequestInit,
+  retryAfterRefresh = true,
 ): Promise<T> {
   // Mock logic placeholder
   if (API_MODE === "mock") {
@@ -95,11 +140,11 @@ export async function fetchApi<T>(
       res.status,
       message || `Request failed with status ${res.status}`,
     );
-    if (
-      res.status === 401 &&
-      typeof window !== 'undefined' &&
-      !window.location.pathname.startsWith('/auth/')
-    ) {
+    if (res.status === 401 && retryAfterRefresh && !endpoint.endsWith('/auth/refresh')) {
+      const refreshed = await refreshAuthenticatedSession();
+      if (refreshed) return fetchApi<T>(endpoint, options, false);
+    }
+    if (res.status === 401 && typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
       await redirectToLoginAfterUnauthorizedResponse();
     }
     throw error;

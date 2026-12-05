@@ -2,14 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock, Store, ArrowRight } from 'lucide-react';
+import { CheckCircle2, Clock, Store, ArrowRight, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface OnboardingSuccessProps {
   isProvisional: boolean;
+  credentials?: {
+    username: string;
+    temporaryPassword: string;
+  } | null;
 }
 
-export function OnboardingSuccess({ isProvisional }: OnboardingSuccessProps) {
+export function OnboardingSuccess({ isProvisional, credentials }: OnboardingSuccessProps) {
   return (
     <div className="max-w-xl mx-auto px-4 py-16 text-center animate-in fade-in duration-500">
       <div
@@ -41,6 +45,27 @@ export function OnboardingSuccess({ isProvisional }: OnboardingSuccessProps) {
             : 'Our verification team is reviewing your CAC, NIN, and workshop details. Verification typically completes within 24–48 hours.'}
         </p>
       </div>
+
+      {credentials && (
+        <section className="mx-auto mt-7 max-w-md rounded-xl border border-brand-200 bg-brand-50 p-5 text-left">
+          <div className="flex items-center gap-2 text-sm font-bold text-brand-900">
+            <KeyRound className="h-4 w-4" /> Your merchant login details
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-brand-800">
+            Save these details now. They have also been sent to your email address.
+          </p>
+          <dl className="mt-4 space-y-3 rounded-lg bg-white p-3 text-sm">
+            <div>
+              <dt className="text-xs font-medium text-text-muted">Username</dt>
+              <dd className="mt-0.5 break-all font-semibold text-text">{credentials.username}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-text-muted">Temporary password</dt>
+              <dd className="mt-0.5 break-all font-mono font-semibold text-text">{credentials.temporaryPassword}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
 
       <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
         <Link href="/erp/dashboard" className="w-full sm:w-auto">

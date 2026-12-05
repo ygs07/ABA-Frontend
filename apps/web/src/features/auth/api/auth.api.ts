@@ -67,6 +67,24 @@ function toUser(user: BackendUser): User {
   };
 }
 
+/**
+ * Checks the server session without invoking the global 401 redirect. This is
+ * used by public UI such as the storefront header to remove stale persisted
+ * user metadata after a session has ended.
+ */
+export async function getAuthenticatedUser(): Promise<User | null | undefined> {
+  if (API_MODE === 'mock') return null;
+  try {
+    const response = await fetch('/api/v1/auth/me', { credentials: 'include' });
+    if (response.status === 401 || response.status === 403) return null;
+    if (!response.ok) return undefined;
+    const payload = (await response.json()) as BackendUser | { data?: BackendUser };
+    return toUser('data' in payload && payload.data ? payload.data : payload as BackendUser);
+  } catch {
+    return undefined;
+  }
+}
+
 export const login = async (data: LoginInput): Promise<LoginResponse> => {
   console.log("API_MODE:", API_MODE);
   if (API_MODE !== "mock") {
