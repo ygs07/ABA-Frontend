@@ -45,8 +45,8 @@ export function SpotlightSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
           <div>
-            <h2 className="text-3xl font-bold text-text mb-3">Merchant Spotlight</h2>
-            <p className="text-text-muted max-w-2xl text-lg">
+            <h2 className="font-display text-3xl font-bold text-text mb-3 tracking-tight">Merchant Spotlight</h2>
+            <p className="font-serif italic text-text-muted max-w-2xl text-lg">
               Discover top-rated sellers providing exceptional service and quality products.
             </p>
           </div>

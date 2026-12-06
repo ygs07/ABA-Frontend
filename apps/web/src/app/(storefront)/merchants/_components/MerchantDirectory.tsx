@@ -69,8 +69,8 @@ export function MerchantDirectory() {
       {/* Header */}
       <div className="bg-brand-600 text-white py-16">
         <FadeIn className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-3xl md:text-5xl font-bold mb-4">Discover Top Merchants</h1>
-          <p className="text-lg text-brand-100 max-w-2xl mx-auto mb-8">
+          <h1 className="font-display text-3xl md:text-5xl font-bold mb-4 tracking-tight">Discover Top Merchants</h1>
+          <p className="font-serif italic text-lg md:text-xl text-brand-100 max-w-2xl mx-auto mb-8">
             Shop directly from verified Naijahands merchants. Quality products, trusted sellers.
           </p>
 

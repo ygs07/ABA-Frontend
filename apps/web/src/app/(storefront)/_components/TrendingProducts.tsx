@@ -21,7 +21,9 @@ export function TrendingProducts() {
   return (
     <section className="bg-surface-1 py-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-bold text-brand-900 mb-8 text-center">Trending on {brand.name}</h2>
+        <h2 className="font-display text-2xl md:text-3xl font-bold text-brand-900 mb-8 text-center tracking-tight">
+          Trending <span className="font-serif italic font-normal text-brand-orange">on</span> {brand.name}
+        </h2>
         {isLoading ? (
           <ProductGridSkeleton
             count={4}

@@ -32,8 +32,8 @@ export function ProductSpotlight() {
       <div className="container mx-auto">
         <div className="flex flex-col md:flex-row items-center justify-between mb-8">
           <div>
-            <h2 className="text-2xl font-bold text-text">Featured Products</h2>
-            <p className="text-text-muted mt-1">Discover top picks sponsored by our merchants</p>
+            <h2 className="font-display text-2xl md:text-3xl font-bold text-text tracking-tight">Featured Products</h2>
+            <p className="font-serif italic text-text-muted mt-1">Discover top picks sponsored by our merchants</p>
           </div>
           <Link href="/shop" className="hidden md:block">
             <Button variant="outline">View All Products</Button>

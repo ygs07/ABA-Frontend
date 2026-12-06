@@ -210,17 +210,15 @@ export function StorefrontHeader() {
           {/* Left Side: Logo & Links */}
           <div className="flex items-center gap-8 pl-4 lg:pl-6">
             {/* Logo */}
-            <Link href="/" className="shrink-0 flex items-center">
-              {/* Using text for now */}
-              <h2 className='text-primary font-extrabold text-2xl'>Naijahands</h2>
-              {/* <Image
+            <Link href="/" className="shrink-0 flex items-center py-1">
+              <Image
                 src={brand.logo.full}
                 alt={brand.name}
-                width={120}
-                height={40}
-                className="h-8 w-auto object-contain"
+                width={136}
+                height={48}
+                className="h-9 md:h-10 w-auto object-contain"
                 priority
-              /> */}
+              />
             </Link>
 
             {/* Desktop Navigation */}

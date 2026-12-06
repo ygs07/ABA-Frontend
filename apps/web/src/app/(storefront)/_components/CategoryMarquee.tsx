@@ -18,8 +18,8 @@ export function CategoryMarquee() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-end mb-8">
           <div>
-            <h2 className="text-2xl font-bold text-brand-900 mb-2">Discover what Nigeria has to offer</h2>
-            <p className="text-text-muted">Shop products from businesses across Nigeria.</p>
+            <h2 className="font-display text-2xl md:text-3xl font-bold text-brand-900 mb-2 tracking-tight">Discover what Nigeria has to offer</h2>
+            <p className="font-serif italic text-text-muted">Shop products from businesses across Nigeria.</p>
           </div>
           <Link href="/shop" className="text-brand-600 font-semibold hover:underline hidden sm:block">
             View All Categories &rarr;

@@ -1,26 +1,39 @@
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') ||
+  'https://naijahands.com';
+
 export const brand = {
-  // Working name until client confirms
-  name: "Naijahands",
-  shortName: "Naijahands",
-  legalName: "Naijahands Ltd.", // Working name
-  tagline: "Shop Local, Naijahands", // Updated from "Shop Local, Shop Aba"
+  name: 'Naijahands',
+  shortName: 'Naijahands',
+  legalName: 'Naijahands Ltd.',
+  tagline: 'Nigerian people. Nigerian business. Buy Naija.',
+  description:
+    'Rooted in Nigeria. Built for connection. Naijahands brings shoppers, local businesses and communities together through a digital marketplace, merchant storefronts and referral participation.',
   logo: {
-    full: "/logo-full.png",
-    mark: "/logo-mark.svg",
-    light: "/logo-light.svg",
-    dark: "/logo-dark.svg",
+    full: '/brand/logo-full.png',
+    mark: '/brand/logo-mark.png',
+    light: '/brand/logo-light.png',
+    dark: '/brand/logo-dark.png',
   },
-  favicon: "/favicon.ico",
-  domain: "buynigeria.example.com", // Working domain
-  supportEmail: "support@buynigeria.example.com",
+  favicon: '/icon.png',
+  siteUrl,
+  domain: siteUrl.replace(/^https?:\/\//, ''),
+  supportEmail: 'support@naijahands.com',
   socialLinks: {
-    facebook: "https://facebook.com/buynigeria",
-    twitter: "https://twitter.com/buynigeria",
-    instagram: "https://instagram.com/buynigeria",
+    facebook: 'https://facebook.com/naijahands',
+    twitter: 'https://twitter.com/naijahands',
+    instagram: 'https://instagram.com/naijahands',
   },
-  rewardsName: "Reward Points", // Default from spec
-  referralCodePrefix: "BNG-", // Changed from ABA-
-  receiptFooter: "Powered by Naijahands", // Replaces "Powered by Naijahands"
-  emailSenderName: "Naijahands",
-  metaTitleTemplate: "%s | Naijahands",
+  colors: {
+    green: '#008C00',
+    yellow: '#FFE600',
+    orange: '#FF5C00',
+    ink: '#1C1C1C',
+    cream: '#FAF9F5',
+  },
+  rewardsName: 'Reward Points',
+  referralCodePrefix: 'BNG-',
+  receiptFooter: 'Powered by Naijahands',
+  emailSenderName: 'Naijahands',
+  metaTitleTemplate: '%s | Naijahands',
 };

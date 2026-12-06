@@ -4,7 +4,7 @@ import { brand } from '@/config/brand';
 import { MerchantDirectory } from './_components/MerchantDirectory';
 
 export const metadata: Metadata = {
-  title: `Businesses | ${brand.name}`,
+  title: 'Businesses',
   description: `Browse verified sellers on ${brand.name}. Search, filter by category, state and rating.`,
 };
 
