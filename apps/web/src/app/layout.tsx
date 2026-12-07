@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     "Made in Nigeria",
     "Nigerian marketplace",
     "Nigerian businesses",
-    "Aba market",
+    "Naijahands marketplace",
     "online shopping Nigeria",
     "verified Nigerian merchants",
   ],
