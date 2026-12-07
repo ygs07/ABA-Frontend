@@ -43,7 +43,6 @@ interface OnboardingApplicationResponse {
   id_type: string;
   id_number: string;
   address: string;
-  market_cluster: string;
   city: string;
   state: string;
   bank_name: string;
@@ -88,7 +87,6 @@ const DEFAULT_VALUES: MerchantOnboardingData = {
   idNumber: '',
   idDocumentName: '',
   address: '',
-  marketCluster: '',
   city: '',
   state: '',
   bankName: '',
@@ -218,7 +216,7 @@ function MerchantOnboardingContent() {
         contactPhoneNumber: application.contact_phone_number ?? application.phone,
         whatsappPhoneNumber: application.whatsapp_phone_number ?? application.contact_phone_number ?? application.phone,
         email: application.email,
-        idType: normalizeIdentityDocumentType(application.id_type), idNumber: application.id_number, address: application.address, marketCluster: application.market_cluster,
+        idType: normalizeIdentityDocumentType(application.id_type), idNumber: application.id_number, address: application.address,
         city: application.city, state: application.state, bankName: application.bank_name, bankCode: application.bank_code ?? '', accountNumber: application.account_number, bankAccountName: application.bank_account_name ?? '',
         productDescription: application.product_description, capacity: application.capacity, samplePhotosCount: application.sample_photos_count,
         certificationTypes: application.certifications?.length ? application.certifications : [application.certification_type], certificationNumber: application.certification_number ?? '', certificationRegistrationNumbers: application.certification_registration_numbers ?? {},
@@ -275,7 +273,7 @@ function MerchantOnboardingContent() {
     let fields: (keyof MerchantOnboardingData)[] = [];
     if (currentStep === 0) fields = ['businessName', 'businessType', 'rcNumber', 'cacDocumentName'];
     if (currentStep === 1) fields = ['ownerName', 'contactPhoneNumber', 'whatsappPhoneNumber', 'email', 'idType', 'idNumber', 'idDocumentName'];
-    if (currentStep === 2) fields = ['address', 'marketCluster', 'city', 'state', 'bankName', 'bankCode', 'accountNumber', 'bankAccountName'];
+    if (currentStep === 2) fields = ['address', 'city', 'state', 'bankName', 'bankCode', 'accountNumber', 'bankAccountName'];
     if (currentStep === 3) fields = ['productDescription', 'capacity', 'samplePhotosCount'];
     if (currentStep === 4) {
       fields = [

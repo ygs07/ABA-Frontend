@@ -91,23 +91,6 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
         {errors.address && <p className="text-error text-xs mt-1">{errors.address.message}</p>}
       </div>
 
-      <div>
-        <label className="block text-sm font-semibold text-text mb-1.5">
-          Market Hub / Industrial Cluster <span className="text-error">*</span>
-        </label>
-        <select
-          {...register('marketCluster')}
-          className="w-full h-11 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
-        >
-          <option value="Ariaria International Market">Ariaria International Market</option>
-          <option value="Faulks Road Cluster">Faulks Road Cluster</option>
-          <option value="Eziukwu / Cemetery Market">Eziukwu / Cemetery Market</option>
-          <option value="Shopping Complex / Mall">Shopping Complex / Mall</option>
-          <option value="Independent Workshop / Store">Independent Workshop / Store</option>
-        </select>
-        {errors.marketCluster && <p className="text-error text-xs mt-1">{errors.marketCluster.message}</p>}
-      </div>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-semibold text-text mb-1.5">

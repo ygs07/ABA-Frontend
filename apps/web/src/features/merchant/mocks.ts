@@ -74,8 +74,8 @@ export const MOCK_MERCHANTS: Merchant[] = [
   {
     id: 'mer-3',
     merchantNo: 'MER-1003',
-    name: 'Aba Market Hub',
-    legalName: 'Aba Market Hub Ltd',
+    name: 'Aba Merchant Collective',
+    legalName: 'Aba Merchant Collective Ltd',
     logoUrl:
       'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=400&q=80',
     bannerImage:
@@ -84,14 +84,14 @@ export const MOCK_MERCHANTS: Merchant[] = [
     description: 'Quality fashion, footwear and accessories from Aba merchants.',
     ownerName: 'Chinedu Okafor',
     phone: '+2348034567812',
-    email: 'info@abamarkethub.example.com',
+    email: 'info@abamerchantcollective.example.com',
     address: '12 Ariaria Market Road',
     city: 'Aba',
     state: 'Abia',
     settlementBank: {
       bankName: 'Access Bank',
       accountNumber: '1023456789',
-      accountName: 'Aba Market Hub Ltd',
+      accountName: 'Aba Merchant Collective Ltd',
     },
     settlementFrequency: 'Weekly',
     priceList: 'Default',

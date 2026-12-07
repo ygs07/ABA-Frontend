@@ -15,7 +15,7 @@ type ApplicationHistory = { id: number; edited_by_user_id: number; changes: Reco
 type Application = {
   id: number; business_name: string; business_type: string; is_provisional: boolean; rc_number?: string | null;
   owner_name: string; contact_phone_number: string; whatsapp_phone_number: string; email: string; id_type: string; id_number: string;
-  address: string; market_cluster: string; city: string; state: string; bank_name: string; account_number: string;
+  address: string; city: string; state: string; bank_name: string; account_number: string;
   product_description: string; capacity: string; sample_photos_count: number; certification_type: string;
   status: number; rejection_reason?: string | null; media: Array<{ id: number; url: string; original_name: string }>; history?: ApplicationHistory[];
 };
@@ -24,7 +24,7 @@ const statuses: Record<number, string> = { 1: 'Submitted', 2: 'Under review', 3:
 const fieldLabels: Record<string, string> = {
   business_name: 'Business name', business_type: 'Business type', is_provisional: 'Registration type', rc_number: 'RC number',
   owner_name: 'Owner name', contact_phone_number: 'Contact phone', whatsapp_phone_number: 'WhatsApp phone', email: 'Email',
-  id_type: 'Identity document type', id_number: 'Identity document number', address: 'Address', market_cluster: 'Market cluster', city: 'City', state: 'State',
+  id_type: 'Identity document type', id_number: 'Identity document number', address: 'Address', city: 'City', state: 'State',
   bank_name: 'Settlement bank', account_number: 'Account number', bank_code: 'Bank code', bank_account_name: 'Verified account name',
   product_description: 'Product description', capacity: 'Supply capacity', sample_photos_count: 'Sample photo count', certifications: 'Certifications',
   certification_registration_numbers: 'Certification registration numbers', confirm_supply_capacity: 'Supply capacity confirmation', agree_to_fulfillment_sla: 'Fulfilment SLA agreement',

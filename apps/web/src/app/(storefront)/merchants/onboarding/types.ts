@@ -81,7 +81,6 @@ export const merchantOnboardingSchema = z
 
     // Step 3: Location & Settlement
     address: z.string().trim().min(5, 'Physical workshop / store address is required'),
-    marketCluster: z.string().min(1, 'Market hub or cluster is required'),
     city: z.string().trim().min(2, 'City is required'),
     state: z.string().min(2, 'State is required'),
     bankName: z.string().min(2, 'Settlement bank name is required'),
