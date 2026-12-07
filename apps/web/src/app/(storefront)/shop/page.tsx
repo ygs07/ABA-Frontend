@@ -240,7 +240,7 @@ function ShopContent() {
             <span className="text-text">Shop</span>
           </nav>
           <div className="flex justify-between items-center">
-            <h1 className="text-3xl font-bold text-text">
+            <h1 className="font-display text-3xl font-bold text-text tracking-tight">
               {searchTerm
                 ? `Search results for "${searchTerm}"`
                 : `Shop ${selectedCategory ? selectedCategory : 'All Categories'}`}

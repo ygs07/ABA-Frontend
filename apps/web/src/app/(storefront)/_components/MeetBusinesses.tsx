@@ -31,10 +31,10 @@ export function MeetBusinesses() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
           <div>
-            <h2 id="meet-businesses-heading" className="text-2xl md:text-3xl font-extrabold text-brand-900 tracking-tight">
+            <h2 id="meet-businesses-heading" className="font-display text-2xl md:text-3xl font-bold text-brand-900 tracking-tight">
               Meet Nigeria&apos;s Businesses
             </h2>
-            <p className="mt-1 text-text-muted">Connect directly with the makers and sellers behind every product.</p>
+            <p className="mt-1 font-serif italic text-text-muted">Connect directly with the makers and sellers behind every product.</p>
           </div>
           <Link
             href="/merchants"

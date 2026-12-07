@@ -1,8 +1,14 @@
 import { brand } from '@/config/brand';
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, ShoppingBag, Store, TrendingUp } from 'lucide-react';
 import { getPageBySlug } from '@/features/content/api';
+
+export const metadata: Metadata = {
+  title: 'About Us',
+  description: brand.description,
+};
 
 export default async function StorefrontHome() {
   const page = await getPageBySlug('about');
