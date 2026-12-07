@@ -90,7 +90,8 @@ export const mockPages: Page[] = [
         id: 'sec-9',
         pageId: 'page-2',
         name: 'FAQ',
-        content: 'Q: How do I join? A: Simply click Join below.\\nQ: Do I need to pay to join? A: Registration is free.\\nQ: How do I share my link? A: Once registered, your referral code will be available in your portal.',
+        content:
+          'How do I join?\nSimply click the Join button below to get started.\n\nIs registration free?\nYes! Registration is completely free.\n\nHow do I share my referral link?\nOnce you register, you can find your referral code in your portal. Share it with others to invite them.',
         order: 5,
         status: 'Published',
         version: 1,

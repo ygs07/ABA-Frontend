@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 export function MadeInAbaPromo() {
@@ -6,17 +7,19 @@ export function MadeInAbaPromo() {
       <div className="max-w-7xl mx-auto px-8 relative z-10 flex flex-col md:flex-row items-center gap-12">
         
         {/* Left Side: Text and CTA */}
-        <div className="flex-1 space-y-6 md:pr-12">
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
+        <div className="flex-1 space-y-6 md:pr-12 relative z-20">
+          <h2 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
             Made in Nigeria
           </h2>
           <p className="text-lg text-gray-300 max-w-lg font-medium">
-            Discover authentic products crafted by the people and businesses that make Aba the manufacturing hub of West Africa. From premium leather shoes to expertly tailored garments.
+            Discover authentic products crafted by the people and businesses that make Nigeria the manufacturing hub of West Africa. From premium leather shoes to expertly tailored garments.
           </p>
           <div className="pt-4">
-            <Button size="lg" className="bg-white text-black hover:bg-gray-100 rounded-full font-bold px-8 h-12">
-              Shop now
-            </Button>
+            <Link href="/shop">
+              <Button size="lg" className="bg-white text-black hover:bg-gray-100 rounded-full font-bold px-8 h-12">
+                Shop now
+              </Button>
+            </Link>
           </div>
         </div>
         

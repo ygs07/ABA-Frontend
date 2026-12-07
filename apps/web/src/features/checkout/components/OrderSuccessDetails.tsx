@@ -2,6 +2,7 @@
 'use client';
 
 import React from 'react';
+import { brand } from '@/config/brand';
 import { Package, MapPin, Calendar, CreditCard, CheckCircle2, Clock, Truck } from 'lucide-react';
 import { OrderDetail } from '../types';
 import { AmountText } from '@/components/patterns/AmountText';
@@ -44,7 +45,7 @@ export function OrderSuccessDetails({ order }: OrderSuccessDetailsProps) {
   const estimatedDelivery = calculateEstimatedDelivery(order.createdAt, order.delivery_method);
 
   const paymentMethodLabel = primaryPayment?.payment_method === 'wallet' || order.payment_method === 2
-    ? 'Aba Wallet'
+    ? `${brand.shortName} Wallet`
     : primaryPayment?.payment_method === 'card' || order.payment_method === 1
       ? 'Card / Paystack'
       : primaryPayment?.payment_method

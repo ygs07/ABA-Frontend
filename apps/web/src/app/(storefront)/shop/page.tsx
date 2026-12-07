@@ -315,8 +315,8 @@ function ShopContent() {
           </div>
         </div>
 
-        <PopularBrands />
-        <RelatedSearches />
+        {/* <PopularBrands /> */}
+        {/* <RelatedSearches /> */}
       </div>
 
       <BackToTopButton />
