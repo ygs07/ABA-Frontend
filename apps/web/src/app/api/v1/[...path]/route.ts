@@ -12,6 +12,11 @@ function isSessionRoute(path: string[]) {
   return path.length === 2 && path[0] === 'auth' && path[1] === 'session';
 }
 
+function isSecureRequest(request: Request) {
+  return new URL(request.url).protocol === 'https:' ||
+    request.headers.get('x-forwarded-proto') === 'https';
+}
+
 async function proxy(request: Request, context: RouteContext) {
   const { path } = await context.params;
   return proxyApiRequest(request, path);
@@ -32,16 +37,19 @@ async function createSession(request: Request, context: RouteContext) {
 
   const response = NextResponse.json({ success: true });
   const maxAge = body.rememberMe ? REMEMBERED_SESSION_MAX_AGE : STANDARD_SESSION_MAX_AGE;
+  const secure = isSecureRequest(request);
   response.cookies.set('aba_auth_token', body.token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    // Local production-mode builds still run on http://localhost. Cookie
+    // security must follow the request transport, not NODE_ENV.
+    secure,
     sameSite: 'lax',
     path: '/',
     maxAge,
   });
   response.cookies.set('aba_auth_role', body.role, {
     httpOnly: false,
-    secure: process.env.NODE_ENV === 'production',
+    secure,
     sameSite: 'lax',
     path: '/',
     maxAge,
@@ -54,13 +62,14 @@ async function clearSession(request: Request, context: RouteContext) {
   if (!isSessionRoute(path)) return proxyApiRequest(request, path);
 
   const response = NextResponse.json({ success: true });
+  const secure = isSecureRequest(request);
   for (const [name, httpOnly] of [
     ['aba_auth_token', true],
     ['aba_auth_role', false],
   ] as const) {
     response.cookies.set(name, '', {
       httpOnly,
-      secure: process.env.NODE_ENV === 'production',
+      secure,
       sameSite: 'lax',
       path: '/',
       maxAge: 0,

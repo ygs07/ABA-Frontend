@@ -23,6 +23,37 @@ function cookieValue(name: string): string | undefined {
     ?.slice(name.length + 1);
 }
 
+type RefreshUserProfile = {
+  user_type?: { name?: string } | null;
+  roles?: Array<{ name?: string }>;
+};
+
+async function resolveRefreshedSessionRole(accessToken: string): Promise<string | undefined> {
+  const storedRole = cookieValue('aba_auth_role');
+  if (storedRole) return decodeURIComponent(storedRole);
+
+  // The role marker is deliberately non-authoritative. It may be unavailable
+  // to JavaScript in privacy-restricted browser contexts even though it is
+  // still sent to middleware. Resolve the role from the authenticated profile
+  // using the freshly renewed token instead of turning a valid refresh into a
+  // logout.
+  const response = await fetch('/api/v1/auth/me', {
+    credentials: 'include',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) return undefined;
+
+  const payload = (await response.json().catch(() => null)) as
+    | RefreshUserProfile
+    | ApiEnvelope<RefreshUserProfile>
+    | null;
+  const user = payload && isApiEnvelope<RefreshUserProfile>(payload)
+    ? payload.data
+    : payload;
+
+  return user?.user_type?.name ?? user?.roles?.find((role) => role.name)?.name;
+}
+
 async function refreshAuthenticatedSession(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   if (refreshSessionPromise) return refreshSessionPromise;
@@ -32,19 +63,25 @@ async function refreshAuthenticatedSession(): Promise<boolean> {
       const refreshResponse = await fetch('/api/v1/auth/refresh', {
         method: 'POST',
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        // The token is intentionally supplied by the HttpOnly cookie, not
+        // exposed to browser JavaScript. An explicit body keeps DTO parsing
+        // consistent across Next/Vercel runtimes.
+        body: '{}',
       });
       if (!refreshResponse.ok) return false;
 
       const refreshPayload = (await refreshResponse.json()) as { access_token?: string; data?: { access_token?: string } };
       const token = refreshPayload.access_token ?? refreshPayload.data?.access_token;
-      const role = cookieValue('aba_auth_role');
-      if (!token || !role) return false;
+      if (!token) return false;
+      const role = await resolveRefreshedSessionRole(token);
+      if (!role) return false;
 
       const sessionResponse = await fetch('/api/v1/auth/session', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, role: decodeURIComponent(role), rememberMe: true }),
+        body: JSON.stringify({ token, role, rememberMe: true }),
       });
       return sessionResponse.ok;
     } catch {
@@ -143,9 +180,14 @@ export async function fetchApi<T>(
     if (res.status === 401 && retryAfterRefresh && !endpoint.endsWith('/auth/refresh')) {
       const refreshed = await refreshAuthenticatedSession();
       if (refreshed) return fetchApi<T>(endpoint, options, false);
-    }
-    if (res.status === 401 && typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
-      await redirectToLoginAfterUnauthorizedResponse();
+
+      // A failed refresh means the browser no longer has a valid session.
+      // Redirect only in that case. If the retry below still receives 401,
+      // the session has been renewed successfully and the response belongs to
+      // the specific endpoint's authorization rules—not the whole session.
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
+        await redirectToLoginAfterUnauthorizedResponse();
+      }
     }
     throw error;
   }

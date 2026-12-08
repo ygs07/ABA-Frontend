@@ -100,6 +100,18 @@ function responseHeaders(upstream: Response): Headers {
     // The Nest API scopes its refresh token to `/auth`. Re-scope it to this
     // application's proxied auth namespace so refresh and logout receive it.
     headers.append('set-cookie', cookie.replace(/;\s*path=\/auth(?=;|$)/i, '; Path=/api/v1/auth'));
+
+    // Older web builds rewrote the API refresh cookie to `/api/v1/auth`.
+    // Once the API began issuing the cookie at `/`, a browser that had both
+    // paths could send the revoked legacy value first and be logged out on a
+    // page reload.  Expire the old, more-specific cookie while forwarding the
+    // new root-scoped cookie so existing sessions migrate cleanly.
+    if (/^refresh_token=/i.test(cookie)) {
+      headers.append(
+        'set-cookie',
+        'refresh_token=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax',
+      );
+    }
   }
 
   return headers;

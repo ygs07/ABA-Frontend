@@ -381,6 +381,10 @@ export function Sidebar() {
                               <Link
                                 key={child.name}
                                 href={child.href!}
+                                // Private pages must not be prefetched before a newly-created
+                                // HttpOnly session cookie is available. A prefetched login
+                                // redirect can otherwise be reused when the user clicks here.
+                                prefetch={false}
                                 id={childActive ? 'active-sidebar-item' : undefined}
                                 className={`flex items-center h-8 px-3 rounded-md text-sm transition-colors ${childActive ? 'text-white bg-white/10 font-medium' : 'text-sidebar-text/80 hover:text-white hover:bg-white/5'
                                   }`}
@@ -399,6 +403,8 @@ export function Sidebar() {
                   <Link
                     key={item.name}
                     href={item.href!}
+                    // See the equivalent child-link setting above.
+                    prefetch={false}
                     target={item.external ? "_blank" : "_self"}
                     id={active ? 'active-sidebar-item' : undefined}
                     className={`flex items-center justify-between px-3 h-10 rounded-lg text-sm transition-colors group ${active ? 'bg-white/10 text-white font-medium relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-brand-500 before:rounded-r-md' : 'text-sidebar-text hover:bg-white/5'

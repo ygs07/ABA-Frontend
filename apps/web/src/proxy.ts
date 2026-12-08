@@ -26,7 +26,10 @@ export function proxy(request: NextRequest) {
   const isStorefrontRoute = !pathname.startsWith('/auth/') && !pathname.startsWith('/erp') && !pathname.startsWith('/pos') && !pathname.startsWith('/api') && !pathname.startsWith('/_next');
   // Login, registration, and merchant onboarding submission are guest-only
   // pages. Signed-in merchants edit their submission from the ERP dashboard.
-  if (token && role && isGuestOnlyRoute) {
+  // The token is the session credential; the role marker is only used to pick
+  // the customer landing page. Requiring both allowed a signed-in user whose
+  // non-sensitive role cookie was unavailable to visit login or registration.
+  if (token && isGuestOnlyRoute) {
     const destination = role === CUSTOMER_ROLE ? '/portal/dashboard' : '/erp/dashboard';
     return NextResponse.redirect(new URL(destination, request.url));
   }
