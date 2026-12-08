@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { getCategoryMenu } from '@/features/category/api';
 import { Category } from '@/features/category/types';
@@ -11,15 +12,18 @@ const SUBS_PER_GROUP = 4;
 
 /** "All Categories" trigger for the search bar. Opens a 3-column category picker panel. */
 export function CategorySearchSelect() {
-  const [categories, setCategories] = useState<Category[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    getCategoryMenu()
-      .then(res => setCategories(res.data))
-      .catch(err => console.error('Failed to load categories', err));
-  }, []);
+  // Share the same cache used by the mega menu and category filters. The
+  // header persists across route transitions, so an independent useEffect
+  // request here caused repeated identical catalogue calls after login.
+  const { data: categories = [] } = useQuery({
+    queryKey: ['category_menu'],
+    queryFn: async () => (await getCategoryMenu()).data,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  });
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {

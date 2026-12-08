@@ -20,6 +20,12 @@ export const useAuthStore = create<AuthState>()(
       login: (user, role) => set({ user, activeRole: role, isAuthenticated: true }),
       logout: () => {
         useCartStore.getState().resetLocalCart();
+        // Persisted data is display-only, but remove it immediately as well
+        // as updating Zustand. This prevents a server-ended session from
+        // leaving an old name/avatar visible while navigating to a guest page.
+        if (typeof window !== 'undefined') {
+          window.localStorage.removeItem('aba_ui_auth_state');
+        }
         set({ user: null, activeRole: null, isAuthenticated: false });
       },
     }),

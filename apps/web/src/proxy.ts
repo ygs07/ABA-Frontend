@@ -17,6 +17,7 @@ const STOREFRONT_RESTRICTED_ROLES = new Set([
 export function proxy(request: NextRequest) {
   const token = request.cookies.get('aba_auth_token')?.value;
   const role = request.cookies.get('aba_auth_role')?.value;
+  const refreshToken = request.cookies.get('refresh_token')?.value;
   const pathname = request.nextUrl.pathname;
   const isPrivateRoute = pathname.startsWith('/erp') || pathname.startsWith('/portal') || pathname.startsWith('/pos');
   const isGuestOnlyRoute =
@@ -51,7 +52,11 @@ export function proxy(request: NextRequest) {
   // refresh cookie. Keep a previously authenticated shell reachable when its
   // non-sensitive role marker is still present; APIs remain protected by the
   // backend and the client immediately refreshes before retrying them.
-  if (!token && !role && isPrivateRoute) {
+  // An access token can expire between RSC navigations while the HttpOnly
+  // refresh token is still valid. Let the protected shell load in that state
+  // so the client API layer can renew the session; redirecting here first
+  // creates a /erp → /auth/login loop before refresh has a chance to run.
+  if (!token && !role && !refreshToken && isPrivateRoute) {
     const loginUrl = new URL('/auth/login', request.url);
     loginUrl.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);

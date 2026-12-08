@@ -47,9 +47,11 @@ export function StorefrontHeader() {
   const isLoggedIn = mounted && isAuthenticated;
 
   useEffect(() => {
-    // Do not validate while the login or registration page is establishing a
-    // new session. Doing so can race the navigation and clear a valid session.
-    if (!mounted || !isAuthenticated || pathname?.startsWith('/auth/')) return;
+    // The user details in Zustand are only presentation metadata. Validate
+    // them on every mounted route, including guest pages, so a browser that
+    // was redirected out of the dashboard cannot still display a stale user
+    // in the login or registration navbar.
+    if (!mounted || !isAuthenticated) return;
     let active = true;
     void getAuthenticatedUser().then((sessionUser) => {
       if (!active || sessionUser !== null) return;

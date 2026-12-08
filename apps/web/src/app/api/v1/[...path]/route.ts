@@ -13,7 +13,22 @@ function isSessionRoute(path: string[]) {
 }
 
 function isSecureRequest(request: Request) {
-  return new URL(request.url).protocol === 'https:' ||
+  const url = new URL(request.url);
+
+  // Next's local development server may include x-forwarded-proto even when
+  // the browser is actually on http://localhost. A Secure cookie is then
+  // accepted in the session response but never sent on the first protected
+  // request, producing a 401 → refresh loop. Local hosts must always use a
+  // non-Secure cookie; deployed HTTPS traffic still uses Secure cookies.
+  if (
+    url.hostname === 'localhost' ||
+    url.hostname === '127.0.0.1' ||
+    url.hostname === '[::1]'
+  ) {
+    return false;
+  }
+
+  return url.protocol === 'https:' ||
     request.headers.get('x-forwarded-proto') === 'https';
 }
 

@@ -14,6 +14,8 @@ interface OnboardingFileUploadProps {
   onRemove?: () => void;
 }
 
+const MAX_ONBOARDING_FILE_SIZE = 2 * 1024 * 1024;
+
 export function OnboardingFileUpload({
   title,
   subtitle,
@@ -28,6 +30,7 @@ export function OnboardingFileUpload({
   const inputId = useId();
   const [localFileName, setLocalFileName] = useState<string | null>(fileName || null);
   const [fileSizeText, setFileSizeText] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   // Steps are conditionally mounted in the wizard. Mirror the parent-held name
@@ -47,6 +50,12 @@ export function OnboardingFileUpload({
   };
 
   const processFile = (file: File) => {
+    if (file.size > MAX_ONBOARDING_FILE_SIZE) {
+      setFileError(`${file.name} exceeds the 2 MB file-size limit.`);
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+    setFileError(null);
     setLocalFileName(file.name);
     setFileSizeText(formatFileSize(file.size));
     if (onFileSelect) onFileSelect(file);
@@ -97,6 +106,7 @@ export function OnboardingFileUpload({
     e.stopPropagation();
     setLocalFileName(null);
     setFileSizeText(null);
+    setFileError(null);
     if (inputRef.current) inputRef.current.value = '';
     if (onRemove) onRemove();
   };
@@ -178,6 +188,7 @@ export function OnboardingFileUpload({
           {hasUploaded ? 'Change File' : 'Browse File'}
         </button>
       </div>
+      {fileError && <p role="alert" className="absolute -bottom-5 left-0 text-xs text-error">{fileError}</p>}
     </div>
   );
 }

@@ -68,19 +68,24 @@ function toUser(user: BackendUser): User {
 }
 
 /**
- * Checks the server session without invoking the global 401 redirect. This is
- * used by public UI such as the storefront header to remove stale persisted
- * user metadata after a session has ended.
+ * Checks the server session and renews an expired access token when a valid
+ * refresh cookie is still present. This is used by public UI such as the
+ * storefront header to remove stale persisted user metadata after a session
+ * has genuinely ended.
  */
 export async function getAuthenticatedUser(): Promise<User | null | undefined> {
   if (API_MODE === 'mock') return null;
   try {
-    const response = await fetch('/api/v1/auth/me', { credentials: 'include' });
-    if (response.status === 401 || response.status === 403) return null;
-    if (!response.ok) return undefined;
-    const payload = (await response.json()) as BackendUser | { data?: BackendUser };
-    return toUser('data' in payload && payload.data ? payload.data : payload as BackendUser);
-  } catch {
+    const profile = await fetchApi<BackendUser>('/api/v1/auth/me');
+    return toUser(profile);
+  } catch (error) {
+    // fetchApi has already attempted refresh for a 401. Treat only a final
+    // authorization failure as a finished session; keep the UI intact for
+    // transient API/network failures.
+    if (error instanceof Error && 'status' in error) {
+      const status = (error as { status?: number }).status;
+      if (status === 401 || status === 403) return null;
+    }
     return undefined;
   }
 }

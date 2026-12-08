@@ -12,7 +12,9 @@ export class ApiError extends Error {
 export const API_MODE = process.env.NEXT_PUBLIC_API_MODE || "api";
 
 let isRedirectingForUnauthorizedResponse = false;
-let refreshSessionPromise: Promise<boolean> | null = null;
+type RefreshSessionResult = 'refreshed' | 'invalid' | 'throttled';
+
+let refreshSessionPromise: Promise<RefreshSessionResult> | null = null;
 
 function cookieValue(name: string): string | undefined {
   if (typeof document === 'undefined') return undefined;
@@ -54,8 +56,8 @@ async function resolveRefreshedSessionRole(accessToken: string): Promise<string 
   return user?.user_type?.name ?? user?.roles?.find((role) => role.name)?.name;
 }
 
-async function refreshAuthenticatedSession(): Promise<boolean> {
-  if (typeof window === 'undefined') return false;
+async function refreshAuthenticatedSession(): Promise<RefreshSessionResult> {
+  if (typeof window === 'undefined') return 'invalid';
   if (refreshSessionPromise) return refreshSessionPromise;
 
   refreshSessionPromise = (async () => {
@@ -69,13 +71,14 @@ async function refreshAuthenticatedSession(): Promise<boolean> {
         // consistent across Next/Vercel runtimes.
         body: '{}',
       });
-      if (!refreshResponse.ok) return false;
+      if (refreshResponse.status === 429) return 'throttled';
+      if (!refreshResponse.ok) return 'invalid';
 
       const refreshPayload = (await refreshResponse.json()) as { access_token?: string; data?: { access_token?: string } };
       const token = refreshPayload.access_token ?? refreshPayload.data?.access_token;
-      if (!token) return false;
+      if (!token) return 'invalid';
       const role = await resolveRefreshedSessionRole(token);
-      if (!role) return false;
+      if (!role) return 'invalid';
 
       const sessionResponse = await fetch('/api/v1/auth/session', {
         method: 'POST',
@@ -83,9 +86,9 @@ async function refreshAuthenticatedSession(): Promise<boolean> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, role, rememberMe: true }),
       });
-      return sessionResponse.ok;
+      return sessionResponse.ok ? 'refreshed' : 'invalid';
     } catch {
-      return false;
+      return 'invalid';
     } finally {
       refreshSessionPromise = null;
     }
@@ -178,14 +181,16 @@ export async function fetchApi<T>(
       message || `Request failed with status ${res.status}`,
     );
     if (res.status === 401 && retryAfterRefresh && !endpoint.endsWith('/auth/refresh')) {
-      const refreshed = await refreshAuthenticatedSession();
-      if (refreshed) return fetchApi<T>(endpoint, options, false);
+      const refreshResult = await refreshAuthenticatedSession();
+      if (refreshResult === 'refreshed') return fetchApi<T>(endpoint, options, false);
 
       // A failed refresh means the browser no longer has a valid session.
       // Redirect only in that case. If the retry below still receives 401,
       // the session has been renewed successfully and the response belongs to
       // the specific endpoint's authorization rules—not the whole session.
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
+      // A temporary throttle must never erase a valid session; callers can
+      // retry once its short server window has elapsed.
+      if (refreshResult === 'invalid' && typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
         await redirectToLoginAfterUnauthorizedResponse();
       }
     }
