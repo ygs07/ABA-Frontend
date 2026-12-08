@@ -5,6 +5,7 @@ import { UseFormReturn } from 'react-hook-form';
 import { MerchantOnboardingData } from '../types';
 import { MapPin, Building, CreditCard } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
+import { NIGERIAN_CITIES_BY_STATE, NIGERIAN_STATES } from '@/lib/constants/nigeria';
 
 interface OnboardingStepLocationProps {
   form: UseFormReturn<MerchantOnboardingData>;
@@ -22,6 +23,12 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
   const [isResolvingAccount, setIsResolvingAccount] = useState(false);
   const [accountResolutionError, setAccountResolutionError] = useState<string | null>(null);
   const accountNumber = watch('accountNumber');
+  const state = watch('state');
+  const city = watch('city');
+  const cities = state && state in NIGERIAN_CITIES_BY_STATE
+    ? NIGERIAN_CITIES_BY_STATE[state as keyof typeof NIGERIAN_CITIES_BY_STATE]
+    : [];
+  const cityOptions = city && !cities.includes(city) ? [city, ...cities] : cities;
 
   useEffect(() => {
     let isMounted = true;
@@ -94,33 +101,35 @@ export function OnboardingStepLocation({ form }: OnboardingStepLocationProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-semibold text-text mb-1.5">
-            City / Town <span className="text-error">*</span>
+            State <span className="text-error">*</span>
           </label>
-          <input
-            {...register('city')}
-            placeholder="e.g. Aba"
-            className="w-full h-11 px-4 rounded-lg border border-border text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
-          />
-          {errors.city && <p className="text-error text-xs mt-1">{errors.city.message}</p>}
+          <select
+            {...register('state', {
+              onChange: () => setValue('city', '', { shouldDirty: true, shouldValidate: true }),
+            })}
+            className="w-full h-11 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
+          >
+            <option value="">Select state</option>
+            {NIGERIAN_STATES.map((stateName) => (
+              <option key={stateName} value={stateName}>{stateName === 'FCT (Abuja)' ? stateName : `${stateName} State`}</option>
+            ))}
+          </select>
+          {errors.state && <p className="text-error text-xs mt-1">{errors.state.message}</p>}
         </div>
 
         <div>
           <label className="block text-sm font-semibold text-text mb-1.5">
-            State <span className="text-error">*</span>
+            City / Town <span className="text-error">*</span>
           </label>
           <select
-            {...register('state')}
-            className="w-full h-11 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
+            {...register('city')}
+            disabled={!state}
+            className="w-full h-11 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-muted"
           >
-            <option value="Abia">Abia State</option>
-            <option value="Lagos">Lagos State</option>
-            <option value="Enugu">Enugu State</option>
-            <option value="Anambra">Anambra State</option>
-            <option value="Imo">Imo State</option>
-            <option value="Rivers">Rivers State</option>
-            <option value="Abuja (FCT)">Abuja (FCT)</option>
+            <option value="">{state ? 'Select city or town' : 'Select a state first'}</option>
+            {cityOptions.map((cityName) => <option key={cityName} value={cityName}>{cityName}</option>)}
           </select>
-          {errors.state && <p className="text-error text-xs mt-1">{errors.state.message}</p>}
+          {errors.city && <p className="text-error text-xs mt-1">{errors.city.message}</p>}
         </div>
       </div>
 
