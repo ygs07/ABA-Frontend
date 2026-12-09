@@ -56,7 +56,6 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  // A short-lived access token can be renewed client-side using the HttpOnly
   // refresh cookie. Keep a previously authenticated shell reachable when its
   // non-sensitive role marker is still present; APIs remain protected by the
   // backend and the client immediately refreshes before retrying them.
