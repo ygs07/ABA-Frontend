@@ -60,7 +60,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     ...(isCustomer ? [{ name: 'Wishlist', href: '/portal/saved-sellers', icon: Heart }] : []),
     // { name: 'Rewards', href: '/portal/rewards', icon: Medal },
     ...(isCustomer ? [{ name: 'Profile', href: '/portal/profile', icon: Settings }] : []),
-    { name: 'Notifications', href: '/portal/notifications', icon: Bell },
+    // { name: 'Notifications', href: '/portal/notifications', icon: Bell },
     // saved-sellers
   ];
 

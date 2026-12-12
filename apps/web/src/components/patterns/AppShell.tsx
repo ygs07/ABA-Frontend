@@ -229,8 +229,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <p className="text-sm font-medium">{user ? user.name : 'Jane Doe'}</p>
                     <p className="text-xs text-text-muted">{user ? user.email : `jane.doe@${brand.domain}`}</p>
                   </div>
-                  <Link href="#" className="block px-4 py-2 text-sm hover:bg-surface-2">My Profile</Link>
-                  <Link href="#" className="block px-4 py-2 text-sm hover:bg-surface-2">Security</Link>
+                  {/* <Link href="#" className="block px-4 py-2 text-sm hover:bg-surface-2">My Profile</Link> */}
+                  {/* <Link href="#" className="block px-4 py-2 text-sm hover:bg-surface-2">Security</Link> */}
                   <div className="h-px bg-border my-1"></div>
                   <button 
                     onClick={handleSignOut}
