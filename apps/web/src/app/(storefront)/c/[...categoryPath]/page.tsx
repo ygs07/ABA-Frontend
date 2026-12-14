@@ -50,9 +50,9 @@ export default function CategoryPage() {
   const sortedProducts = useMemo(() => {
     const items = [...(productsData?.data ?? [])];
     if (sortBy === 'price-asc') {
-      items.sort((a, b) => a.price - b.price);
+      items.sort((a, b) => a.sellingPrice - b.sellingPrice);
     } else if (sortBy === 'price-desc') {
-      items.sort((a, b) => b.price - a.price);
+      items.sort((a, b) => b.sellingPrice - a.sellingPrice);
     } else if (sortBy === 'rating') {
       items.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     } else if (sortBy === 'newest') {

@@ -30,7 +30,7 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
     Boolean(state.isAuthenticated && (state.user?.userType === 'Customer' || state.user?.roles.includes('Customer'))),
   );
 
-  const activePrice = selectedVariant ? selectedVariant.price : product.price;
+  const activePrice = selectedVariant ? selectedVariant.price : product.sellingPrice;
   const activeStock = selectedVariant ? selectedVariant.stockCount : product.totalStock;
   const inStock = activeStock > 0;
 
@@ -46,7 +46,7 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
       productImage: product.images[0] ?? '',
       merchantId: product.merchant?.id ?? '',
       merchantName: product.merchant?.name ?? 'Merchant',
-      price: selectedVariant?.price ?? product.price,
+      price: selectedVariant?.price ?? product.sellingPrice ?? product.price,
       quantity,
     }, { syncWithServer: isCustomer });
     router.push('/checkout');

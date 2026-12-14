@@ -15,7 +15,9 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const merchantName = product.merchant?.name || 'Nigerian Merchant';
-  const price = product.price ?? 0;
+  // `price` is the ERP's internal cost price. Storefronts must always expose
+  // the customer-facing selling price instead.
+  const price = product.sellingPrice ?? product.price ?? 0;
   const images = product.images ?? [];
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
