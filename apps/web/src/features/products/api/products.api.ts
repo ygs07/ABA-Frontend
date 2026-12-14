@@ -13,6 +13,7 @@ type BackendVariant = {
   barcode?: string | null;
   price: string | number;
   cost_price?: string | number | null;
+  variant_cost_price?: string | number | null;
   is_active: boolean;
   attributes?: Record<string, string> | null;
   stock_quantity?: number;
@@ -76,7 +77,7 @@ function toVariant(variant: BackendVariant): ProductVariant {
     sku: variant.sku,
     barcode: variant.barcode ?? undefined,
     price: nairaToKobo(variant.price),
-    cost: nairaToKobo(variant.cost_price),
+    cost: nairaToKobo(variant.cost_price ?? variant.variant_cost_price),
     reorderLevel: 0,
     images: [],
     isActive: variant.is_active,
@@ -94,8 +95,10 @@ function toVariant(variant: BackendVariant): ProductVariant {
 
 export function toProduct(product: BackendProduct): Product {
   const variants = product.variants?.map(toVariant) ?? [];
-  const price = nairaToKobo(product.base_selling_price) || variants[0]?.price || 0;
-  const sellingPrice = price;
+  const sellingPrice =
+    nairaToKobo(product.base_selling_price) || variants[0]?.price || 0;
+  const price =
+    nairaToKobo(product.base_cost_price) || variants[0]?.cost || 0;
   const resolvedCategoryId = product.category?.id ?? product.category_id;
   const resolvedSubcategoryId = product.subcategory?.id ?? product.subcategory_id;
 
@@ -345,6 +348,7 @@ export const createProduct = async (data: CreateProductInput): Promise<Product> 
             name: variant.name,
             barcode: variant.barcode || undefined,
             price: String(variant.price),
+            costPrice: String(variant.cost),
             variantCostPrice: String(variant.cost),
             variantSellingPrice: String(variant.price),
             isActive: variant.isActive,

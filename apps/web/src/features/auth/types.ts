@@ -16,6 +16,7 @@ export interface User {
   name: string;
   firstName?: string;
   lastName?: string;
+  username?: string;
   email: string;
   phone?: string;
   roles: UserRole[];

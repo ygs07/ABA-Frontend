@@ -10,6 +10,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { DataTable } from '@/components/patterns/DataTable';
+import { useAuthStore } from '@/features/auth/store';
 
 export default function SecurityPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -17,17 +18,24 @@ export default function SecurityPage() {
   const [history, setHistory] = useState<any[]>([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false); // Mock state
+  const user = useAuthStore((state) => state.user);
+  const isMerchant =
+    user?.userType === 'Merchant' || user?.roles.includes('Merchant');
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema) as any,
   });
 
   useEffect(() => {
+    if (isMerchant) {
+      setIsHistoryLoading(false);
+      return;
+    }
     getLoginHistory().then((data) => {
       setHistory(data);
       setIsHistoryLoading(false);
     });
-  }, []);
+  }, [isMerchant]);
 
   const onPasswordSubmit = async (data: ChangePasswordInput) => {
     setIsLoading(true);
@@ -169,18 +177,19 @@ export default function SecurityPage() {
         </div>
       </section> */}
 
-      {/* Login History Section */}
-      <section>
-        <h2 className="text-h2 mb-4">Login History</h2>
-        <div className="bg-surface rounded-xl border border-border overflow-hidden">
-          <DataTable 
-            data={history} 
-            columns={loginHistoryColumns} 
-            isLoading={isHistoryLoading}
-            emptyMessage="No login history found"
-          />
-        </div>
-      </section>
+      {!isMerchant && (
+        <section>
+          <h2 className="text-h2 mb-4">Login History</h2>
+          <div className="bg-surface rounded-xl border border-border overflow-hidden">
+            <DataTable 
+              data={history} 
+              columns={loginHistoryColumns} 
+              isLoading={isHistoryLoading}
+              emptyMessage="No login history found"
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

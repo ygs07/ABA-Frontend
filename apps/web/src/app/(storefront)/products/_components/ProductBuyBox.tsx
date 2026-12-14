@@ -204,7 +204,7 @@ export function ProductBuyBox({ product, selectedVariant, setSelectedVariant }: 
           <div className="w-5 h-5 shrink-0 flex items-center justify-center mt-0.5">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-text"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
           </div>
-          <span className="text-sm text-text"><strong className="font-medium">People want this.</strong> Over 20 people have this in their cart.</span>
+          <span className="text-sm text-text"><strong className="font-medium">People want this.</strong> {product.cartUsersCount} {product.cartUsersCount === 1 ? 'person has' : 'people have'} this in their cart.</span>
         </div>
       </div>
 

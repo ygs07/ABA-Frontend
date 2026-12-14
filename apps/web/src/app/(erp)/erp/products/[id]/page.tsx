@@ -11,7 +11,15 @@ import { AmountText } from '@/components/patterns/AmountText';
 import { DataTable } from '@/components/patterns/DataTable';
 import { toast } from 'sonner';
 
-const TABS = ['Overview', 'Variants', 'Pricing', 'Inventory', 'Suppliers', 'BOM', 'History'];
+const TABS = [
+  'Overview',
+  'Variants',
+  // 'Pricing',
+  // 'Inventory',
+  // 'Suppliers',
+  // 'BOM',
+  'History',
+];
 
 export default function ProductDetailsPage() {
   const params = useParams();

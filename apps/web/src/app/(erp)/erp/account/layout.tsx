@@ -1,13 +1,16 @@
 'use client';
 
-import { AppShell } from '@/components/patterns/AppShell';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePathname, useRouter } from 'next/navigation';
+import { useAuthStore } from '@/features/auth/store';
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const isMerchant =
+    user?.userType === 'Merchant' || user?.roles.includes('Merchant');
 
   // Determine active tab based on current path
   let activeTab = 'profile';
@@ -16,14 +19,18 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (pathname.includes('/notifications')) activeTab = 'notifications';
 
   const handleTabChange = (val: string) => {
-    router.push(`/account/${val}`);
+    router.push(`/erp/account/${val}`);
   };
 
   return (
-    <AppShell>
+    <>
       <PageHeader 
         title="My Account" 
-        description="Manage your profile, security settings, and notifications."
+        description={
+          isMerchant
+            ? 'Manage your merchant account profile and password.'
+            : 'Manage your profile, security settings, and notifications.'
+        }
       />
       
       <div className="mt-6 mb-8 border-b border-border">
@@ -41,18 +48,22 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
             >
               Security
             </TabsTrigger>
-            <TabsTrigger 
-              value="sessions"
-              className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm"
-            >
-              Sessions
-            </TabsTrigger>
-            <TabsTrigger 
-              value="notifications"
-              className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm"
-            >
-              Notifications
-            </TabsTrigger>
+            {!isMerchant && (
+              <>
+                <TabsTrigger 
+                  value="sessions"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm"
+                >
+                  Sessions
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="notifications"
+                  className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-1 py-3 text-sm"
+                >
+                  Notifications
+                </TabsTrigger>
+              </>
+            )}
           </TabsList>
         </Tabs>
       </div>
@@ -60,6 +71,6 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
       <div className="max-w-4xl pb-16">
         {children}
       </div>
-    </AppShell>
+    </>
   );
 }

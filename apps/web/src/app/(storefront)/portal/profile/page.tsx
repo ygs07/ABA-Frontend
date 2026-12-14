@@ -64,7 +64,7 @@ export default function PortalProfile() {
     if (!name.trim()) return toast.error('Your name is required.');
     setIsSavingProfile(true);
     try {
-      await updateProfile({ name, phone, email: user?.email ?? '', language: 'English', timezone: 'Africa/Lagos' });
+      await updateProfile({ name, phone, email: user?.email ?? '' });
       toast.success('Profile updated.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to update profile.');

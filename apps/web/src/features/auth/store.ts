@@ -8,6 +8,7 @@ interface AuthState {
   activeRole: UserRole | null;
   isAuthenticated: boolean;
   login: (user: User, role: UserRole) => void;
+  updateUser: (updates: Partial<User>) => void;
   logout: () => void;
 }
 
@@ -18,6 +19,10 @@ export const useAuthStore = create<AuthState>()(
       activeRole: null,
       isAuthenticated: false,
       login: (user, role) => set({ user, activeRole: role, isAuthenticated: true }),
+      updateUser: (updates) =>
+        set((state) => ({
+          user: state.user ? { ...state.user, ...updates } : state.user,
+        })),
       logout: () => {
         useCartStore.getState().resetLocalCart();
         // Persisted data is display-only, but remove it immediately as well

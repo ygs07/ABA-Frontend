@@ -148,7 +148,9 @@ export default function ProductsListPage() {
         const p = info.row.original as Product;
         return (
           <div className="flex justify-end gap-1">
-            <Button variant="ghost" size="sm">Edit</Button>
+            <Link href={`/erp/products/${encodeURIComponent(p.id)}/edit`}>
+              <Button variant="ghost" size="sm">Edit</Button>
+            </Link>
             <Link href={`/erp/products/${p.id}`}>
               <Button variant="ghost" size="sm">View</Button>
             </Link>
