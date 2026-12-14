@@ -53,7 +53,7 @@ export function AddToCartButton({ product, variant = 'default', className = '', 
       productImage: product.image || (product.images?.[0] ?? ''),
       merchantId: product.merchantId || 'unknown',
       merchantName: product.merchantName || 'Unknown Merchant',
-      price: selectedVariant?.price || product.price || product.sellingPrice || 0,
+      price: selectedVariant?.price || product.sellingPrice || product.price || 0,
       quantity,
     };
 

@@ -42,7 +42,7 @@ export function ProductQuickViewModal({ product, isOpen, onClose }: ProductQuick
     ?? product.variants.find((variant) => variant.isActive && variant.stockCount > 0)
     ?? product.variants[0];
   const availableStock = selectedVariant?.stockCount ?? product.totalStock;
-  const activePrice = selectedVariant?.price ?? product.price;
+  const activePrice = selectedVariant?.price ?? product.sellingPrice ?? product.price;
 
   const increase = () => setQuantity((current) => Math.min(current + 1, Math.max(1, availableStock)));
   const decrease = () => setQuantity(q => (q > 1 ? q - 1 : 1));

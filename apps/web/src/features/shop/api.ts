@@ -297,14 +297,14 @@ export async function getShopProducts(params?: ShopProductFilters): Promise<{ da
     products = products.filter(p => p.totalStock > 0);
   }
   if (params?.onSaleOnly) {
-    products = products.filter(p => p.originalPrice && p.originalPrice > p.price);
+    products = products.filter(p => p.originalPrice && p.originalPrice > p.sellingPrice);
   }
 
   if (params?.sort) {
     products.sort((a, b) => {
       switch (params.sort) {
-        case 'price-asc': return a.price - b.price;
-        case 'price-desc': return b.price - a.price;
+        case 'price-asc': return a.sellingPrice - b.sellingPrice;
+        case 'price-desc': return b.sellingPrice - a.sellingPrice;
         case 'rating': return (b.rating || 0) - (a.rating || 0);
         case 'newest': return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
         default: return 0;

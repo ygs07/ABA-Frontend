@@ -163,17 +163,17 @@ function ShopContent() {
 
     const filtered = items.filter((product) => {
       if (selectedMerchant && product.merchant?.id !== selectedMerchant) return false;
-      if (minKobo !== null && Number.isFinite(minKobo) && product.price < minKobo) return false;
-      if (maxKobo !== null && Number.isFinite(maxKobo) && product.price > maxKobo) return false;
+      if (minKobo !== null && Number.isFinite(minKobo) && product.sellingPrice < minKobo) return false;
+      if (maxKobo !== null && Number.isFinite(maxKobo) && product.sellingPrice > maxKobo) return false;
       if (inStockOnly && product.totalStock <= 0) return false;
       if (minRating !== null && Number.isFinite(minRating) && (product.rating || 0) < minRating) return false;
       return true;
     });
 
     if (sortBy === 'price-asc') {
-      filtered.sort((a, b) => a.price - b.price);
+      filtered.sort((a, b) => a.sellingPrice - b.sellingPrice);
     } else if (sortBy === 'price-desc') {
-      filtered.sort((a, b) => b.price - a.price);
+      filtered.sort((a, b) => b.sellingPrice - a.sellingPrice);
     } else if (sortBy === 'rating') {
       filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     } else if (sortBy === 'newest') {
