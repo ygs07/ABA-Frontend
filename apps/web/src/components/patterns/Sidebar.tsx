@@ -255,7 +255,13 @@ const NAV_STRUCTURE: NavGroup[] = [
 ];
 
 
-export function Sidebar() {
+export function Sidebar({
+  mobileOpen = false,
+  onMobileClose,
+}: {
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}) {
   const pathname = usePathname();
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
@@ -330,7 +336,20 @@ export function Sidebar() {
   const currentNavStructure = isReviewingMerchant ? merchantReviewNavStructure : NAV_STRUCTURE;
 
   return (
-    <aside className="w-64 shrink-0 text-sidebar-text flex-col hidden md:flex border-r border-sidebar-bg bg-brand-600">
+    <>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={onMobileClose}
+        />
+      )}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-sidebar-bg bg-brand-600 text-sidebar-text shadow-xl transition-transform duration-200 md:static md:z-auto md:translate-x-0 md:shadow-none ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
       <div className="px-5 font-bold text-white h-16 flex items-center border-b border-white/10 shrink-0 shadow-sm z-10">
         {brand.shortName} ERP
       </div>
@@ -386,6 +405,7 @@ export function Sidebar() {
                                 // HttpOnly session cookie is available. A prefetched login
                                 // redirect can otherwise be reused when the user clicks here.
                                 prefetch={false}
+                                onClick={onMobileClose}
                                 id={childActive ? 'active-sidebar-item' : undefined}
                                 className={`flex items-center h-8 px-3 rounded-md text-sm transition-colors ${childActive ? 'text-white bg-white/10 font-medium' : 'text-sidebar-text/80 hover:text-white hover:bg-white/5'
                                   }`}
@@ -406,6 +426,7 @@ export function Sidebar() {
                     href={item.href!}
                     // See the equivalent child-link setting above.
                     prefetch={false}
+                    onClick={onMobileClose}
                     target={item.external ? "_blank" : "_self"}
                     id={active ? 'active-sidebar-item' : undefined}
                     className={`flex items-center justify-between px-3 h-10 rounded-lg text-sm transition-colors group ${active ? 'bg-white/10 text-white font-medium relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-brand-500 before:rounded-r-md' : 'text-sidebar-text hover:bg-white/5'
@@ -450,6 +471,7 @@ export function Sidebar() {
           <span className="text-xs text-sidebar-text/70 truncate">{displayRole} • {user ? user.status : 'Active'}</span>
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
