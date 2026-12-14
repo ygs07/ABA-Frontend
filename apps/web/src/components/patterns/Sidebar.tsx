@@ -91,6 +91,7 @@ const NAV_STRUCTURE: NavGroup[] = [
       { name: 'Categories', href: '/erp/categories', icon: Tags, allowedRoles: ['Super Admin', 'Admin'] },
       { name: 'Merchants', href: '/erp/merchants', icon: Store, allowedRoles: ['Super Admin', 'Admin'] },
       { name: 'Profile', href: '/erp/storefront/profile', icon: Store, allowedRoles: ['Merchant'] },
+      { name: 'Account Settings', href: '/erp/account/profile', icon: Settings, allowedRoles: ['Merchant'] },
       // { name: 'Suppliers', href: '/erp/suppliers', icon: Truck, allowedRoles: ['Super Admin', 'Admin'] }
     ]
   },

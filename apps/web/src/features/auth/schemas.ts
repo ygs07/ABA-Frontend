@@ -68,8 +68,6 @@ export const updateProfileSchema = z.object({
       message: 'Enter a valid Nigerian phone number (e.g. 08031234567 or +2348031234567)',
     }),
   email: z.string().email('Enter a valid email address'),
-  language: z.string().default('English'),
-  timezone: z.string().default('Africa/Lagos'),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 

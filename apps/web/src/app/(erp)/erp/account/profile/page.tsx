@@ -6,23 +6,20 @@ import { updateProfileSchema, UpdateProfileInput } from '@/features/auth/schemas
 import { updateProfile } from '@/features/auth/api/profile.api';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/features/auth/store';
 
 export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
-  const { user } = useAuthStore();
+  const { user, updateUser } = useAuthStore();
 
-  const { register, handleSubmit, formState: { errors, isDirty }, setValue, reset } = useForm<UpdateProfileInput>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset } = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema) as any,
     defaultValues: {
       name: user?.name ?? '',
       username: user?.username ?? '',
       email: user?.email ?? '',
       phone: user?.phone ?? '',
-      language: 'English',
-      timezone: 'Africa/Lagos',
     },
   });
 
@@ -33,17 +30,15 @@ export default function ProfilePage() {
       username: user.username ?? '',
       email: user.email,
       phone: user.phone ?? '',
-      language: 'English',
-      timezone: 'Africa/Lagos',
     });
   }, [reset, user]);
 
   const onSubmit = async (data: UpdateProfileInput) => {
     setIsLoading(true);
     try {
-      await updateProfile(data);
+      const updatedUser = await updateProfile(data);
+      updateUser(updatedUser);
       toast.success('Profile updated successfully');
-      // If email changed, we would normally notify about re-verification here
     } catch (err: any) {
       toast.error(err.message || 'Failed to update profile');
     } finally {
@@ -90,34 +85,10 @@ export default function ProfilePage() {
                   type="email"
                   {...register('email')}
                   error={errors.email?.message}
-                  helperText="Changing your email will require re-verification."
+                  helperText="Your email address cannot be changed here."
+                  readOnly
+                  className="bg-surface-2 text-text-muted"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium leading-none text-text">Language</label>
-                <Select defaultValue="English" onValueChange={(val) => setValue('language', val!, { shouldDirty: true })}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select language" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="English">English</SelectItem>
-                    <SelectItem value="French">French</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium leading-none text-text">Timezone</label>
-                <Select defaultValue="Africa/Lagos" onValueChange={(val) => setValue('timezone', val!, { shouldDirty: true })}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select timezone" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Africa/Lagos">Africa/Lagos (GMT+1)</SelectItem>
-                    <SelectItem value="UTC">UTC</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </div>
 
