@@ -16,6 +16,7 @@ type BackendUser = {
   first_name: string;
   middle_name?: string | null;
   last_name: string;
+  username?: string;
   email: string;
   phone?: string | null;
   user_type?: { name?: string } | null;
@@ -55,6 +56,7 @@ function toUser(user: BackendUser): User {
       .join(" "),
     firstName: user.first_name,
     lastName: user.last_name,
+    username: user.username,
     email: user.email,
     phone: user.phone ?? undefined,
     roles,

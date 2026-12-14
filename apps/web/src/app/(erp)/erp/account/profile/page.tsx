@@ -1,8 +1,5 @@
 'use client';
-import { brand } from '@/config/brand';
-
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { updateProfileSchema, UpdateProfileInput } from '@/features/auth/schemas';
@@ -11,20 +8,35 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { useAuthStore } from '@/features/auth/store';
 
 export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuthStore();
 
-  const { register, handleSubmit, formState: { errors, isDirty }, setValue } = useForm<UpdateProfileInput>({
+  const { register, handleSubmit, formState: { errors, isDirty }, setValue, reset } = useForm<UpdateProfileInput>({
     resolver: zodResolver(updateProfileSchema) as any,
     defaultValues: {
-      name: 'Admin User',
-      email: 'admin@${brand.domain}',
-      phone: '+2348000000000',
+      name: user?.name ?? '',
+      username: user?.username ?? '',
+      email: user?.email ?? '',
+      phone: user?.phone ?? '',
       language: 'English',
       timezone: 'Africa/Lagos',
     },
   });
+
+  useEffect(() => {
+    if (!user) return;
+    reset({
+      name: user.name,
+      username: user.username ?? '',
+      email: user.email,
+      phone: user.phone ?? '',
+      language: 'English',
+      timezone: 'Africa/Lagos',
+    });
+  }, [reset, user]);
 
   const onSubmit = async (data: UpdateProfileInput) => {
     setIsLoading(true);
@@ -64,6 +76,13 @@ export default function ProfilePage() {
                 type="phone"
                 {...register('phone')}
                 error={errors.phone?.message}
+              />
+              <Input
+                label="Username"
+                autoComplete="username"
+                {...register('username')}
+                error={errors.username?.message}
+                helperText="Used to sign in. Lowercase letters, numbers, dots, underscores, and hyphens only."
               />
               <div className="sm:col-span-2">
                 <Input

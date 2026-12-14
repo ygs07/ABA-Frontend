@@ -52,6 +52,16 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const updateProfileSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
+  username: z
+    .string()
+    .trim()
+    .min(3, 'Username must be at least 3 characters')
+    .max(50, 'Username must be 50 characters or fewer')
+    .regex(
+      /^[a-z0-9][a-z0-9._-]*$/,
+      'Use lowercase letters, numbers, dots, underscores, or hyphens only',
+    )
+    .optional(),
   phone: z
     .string()
     .refine((val) => NIGERIAN_PHONE_REGEX.test(normalizeNigerianPhone(val)), {

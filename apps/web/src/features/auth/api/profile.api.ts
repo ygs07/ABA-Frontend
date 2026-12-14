@@ -13,6 +13,7 @@ export const updateProfile = async (data: UpdateProfileInput): Promise<User> => 
       last_name: string;
       email: string;
       phone?: string | null;
+      username?: string;
       roles?: Array<{ name?: string }>;
       createdAt?: string;
     }>('/api/v1/profile', {
@@ -21,6 +22,7 @@ export const updateProfile = async (data: UpdateProfileInput): Promise<User> => 
       body: JSON.stringify({
         first_name: firstName,
         last_name: lastNameParts.join(' ') || firstName,
+        ...(data.username ? { username: data.username } : {}),
         phone: data.phone,
       }),
     });
@@ -29,6 +31,7 @@ export const updateProfile = async (data: UpdateProfileInput): Promise<User> => 
       name: `${user.first_name} ${user.last_name}`.trim(),
       firstName: user.first_name,
       lastName: user.last_name,
+      username: user.username,
       email: user.email,
       phone: user.phone ?? undefined,
       roles: (user.roles ?? []).map((role) => role.name).filter((role): role is User['roles'][number] => Boolean(role)),
