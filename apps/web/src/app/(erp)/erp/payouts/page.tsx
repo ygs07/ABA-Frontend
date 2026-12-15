@@ -10,12 +10,17 @@ import { toast } from 'sonner';
 import { KpiCard } from '@/components/patterns/KpiCard';
 import { AmountText } from '@/components/patterns/AmountText';
 import { useEffect, useState } from 'react';
+import { useAuthStore } from '@/features/auth/store';
+import { MerchantSettlementsPanel } from '@/features/payouts/components/MerchantSettlementsPanel';
 
 export default function PayoutsPage() {
+  const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const isMerchant = user?.userType === 'Merchant' || activeRole === 'Merchant' || user?.roles.includes('Merchant');
   const queryClient = useQueryClient();
   const [searchInput, setSearchInput] = useState('');
   const [params, setParams] = useState<PayoutListParams>({ page: 1, limit: 10 });
-  const { data: overview, isLoading: isOverviewLoading } = useQuery({ queryKey: ['payout-overview'], queryFn: getPayoutOverview });
+  const { data: overview, isLoading: isOverviewLoading } = useQuery({ queryKey: ['payout-overview'], queryFn: getPayoutOverview, enabled: !isMerchant });
   useEffect(() => {
     const timeout = window.setTimeout(() => setParams((current) => ({ ...current, page: 1, search: searchInput || undefined })), 300);
     return () => window.clearTimeout(timeout);
@@ -25,6 +30,14 @@ export default function PayoutsPage() {
     onSuccess: async () => { toast.success('Payout batch created from approved requests'); await queryClient.invalidateQueries({ queryKey: ['payouts'] }); await queryClient.invalidateQueries({ queryKey: ['payout-batches'] }); },
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Unable to create payout batch'),
   });
+  if (isMerchant) {
+    return (
+      <div className="space-y-6 pb-20 mx-auto max-w-7xl">
+        <PageHeader title="Settlements" description="Request payout for completed orders and track every Paystack settlement." />
+        <MerchantSettlementsPanel />
+      </div>
+    );
+  }
   return (
     <div className="space-y-6 pb-20 mx-auto max-w-7xl">
       <PageHeader 

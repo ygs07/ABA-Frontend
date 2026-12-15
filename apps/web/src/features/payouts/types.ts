@@ -33,6 +33,7 @@ export interface PayoutSettings {
   dailyLimit: number;
   schedule: 'On request' | 'Weekly Friday' | 'Monthly';
   feeRule: string;
+  merchantPlatformCommissionRate: number;
   autoApproveBelow: number;
   requiredKycLevel: number;
   holdingPeriodDays: number;

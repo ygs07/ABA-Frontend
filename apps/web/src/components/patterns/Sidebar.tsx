@@ -136,7 +136,7 @@ const NAV_STRUCTURE: NavGroup[] = [
   // },
   {
     title: 'Money',
-    allowedRoles: ['Super Admin', 'Admin'],
+    allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
     items: [
       {
         name: 'Payments',
@@ -155,12 +155,12 @@ const NAV_STRUCTURE: NavGroup[] = [
         icon: BadgePercent,
         badge: 5,
         badgeVariant: 'brand',
-        allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
+        allowedRoles: ['Super Admin', 'Admin'],
         children: [
-          { name: 'Overview', href: '/erp/commissions', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
-          { name: 'Records', href: '/erp/commissions/records', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
+          { name: 'Overview', href: '/erp/commissions', allowedRoles: ['Super Admin', 'Admin'] },
+          { name: 'Records', href: '/erp/commissions/records', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Approvals', href: '/erp/commissions/approvals', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Plans & Rules', href: '/erp/commissions/rules', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
+          { name: 'Plans & Rules', href: '/erp/commissions/rules', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Simulator', href: '/erp/commissions/simulator', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Reversals', href: '/erp/commissions/reversals', allowedRoles: ['Super Admin', 'Admin'] }
         ]
@@ -168,11 +168,9 @@ const NAV_STRUCTURE: NavGroup[] = [
       {
         name: 'Payouts',
         icon: Banknote,
-        badge: 14,
-        badgeVariant: 'error',
-        allowedRoles: ['Super Admin', 'Admin'],
+        allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
         children: [
-          { name: 'Overview', href: '/erp/payouts', allowedRoles: ['Super Admin', 'Admin'] },
+          { name: 'Overview', href: '/erp/payouts', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
           { name: 'Batches', href: '/erp/payouts/batches', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Settings', href: '/erp/payouts/settings', allowedRoles: ['Super Admin', 'Admin'] }
         ]

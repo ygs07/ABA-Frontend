@@ -3,7 +3,7 @@ import { PayoutBatch, PayoutRequest, PayoutSettings } from './types';
 
 type BackendPayout = { id: number; payout_number: string; user_id: number; source: 'commission' | 'wallet' | 'merchant_settlement' | 'other'; amount: string; fee_amount: string; net_amount: string; status: 'pending' | 'approved' | 'processing' | 'paid' | 'failed' | 'rejected' | 'cancelled' | 'on_hold'; batch_id: number | null; requestedAt: string; metadata: { bankName?: string; accountNumber?: string; accountName?: string } | null; payee?: { id: number; name: string; email: string } | null; rejection_reason: string | null; failure_reason: string | null; };
 type BackendBatch = { id: number; batch_number: string; createdAt: string; total_amount: string; request_count: number; status: 'draft' | 'approved' | 'processing' | 'completed' | 'partially_failed'; };
-type BackendSettings = { minimum_amount: string; daily_limit: string; fee_amount: string; auto_approve_below: string | null; schedule: string; required_kyc_level: number; holding_period_days: number; enforce_name_matching: boolean; };
+type BackendSettings = { minimum_amount: string; daily_limit: string; fee_amount: string; merchant_platform_commission_rate: string; auto_approve_below: string | null; schedule: string; required_kyc_level: number; holding_period_days: number; enforce_name_matching: boolean; };
 type BackendPayoutOverview = { pendingCount: number; approvedCount: number; processingCount: number; readyToPayAmount: number; paidThisMonthAmount: number; };
 
 export type PayoutListParams = {
@@ -31,7 +31,7 @@ function toPayout(payout: BackendPayout): PayoutRequest {
 }
 
 function toSettings(settings: BackendSettings): PayoutSettings {
-  return { minAmount: nairaToKobo(settings.minimum_amount), dailyLimit: nairaToKobo(settings.daily_limit), schedule: settings.schedule === 'weekly_friday' ? 'Weekly Friday' : settings.schedule === 'monthly' ? 'Monthly' : 'On request', feeRule: `Flat ₦${Number(settings.fee_amount).toLocaleString()}`, autoApproveBelow: nairaToKobo(settings.auto_approve_below), requiredKycLevel: settings.required_kyc_level, holdingPeriodDays: settings.holding_period_days, enforceNameMatching: settings.enforce_name_matching };
+  return { minAmount: nairaToKobo(settings.minimum_amount), dailyLimit: nairaToKobo(settings.daily_limit), schedule: settings.schedule === 'weekly_friday' ? 'Weekly Friday' : settings.schedule === 'monthly' ? 'Monthly' : 'On request', feeRule: `Flat ₦${Number(settings.fee_amount).toLocaleString()}`, merchantPlatformCommissionRate: Number(settings.merchant_platform_commission_rate ?? 0), autoApproveBelow: nairaToKobo(settings.auto_approve_below), requiredKycLevel: settings.required_kyc_level, holdingPeriodDays: settings.holding_period_days, enforceNameMatching: settings.enforce_name_matching };
 }
 
 export async function getPayouts(params: PayoutListParams = {}) {
@@ -54,4 +54,4 @@ export async function processPayout(id: string) { return fetchApi<BackendPayout>
 export async function createPayoutBatch(limit = 100) { return fetchApi<BackendBatch>('/api/v1/payouts/batches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit }) }); }
 export async function getPayoutBatches() { const response = await fetchApi<BackendBatch[] | { data: BackendBatch[] }>('/api/v1/payouts/batches'); const batches = Array.isArray(response) ? response : response.data; return { data: batches.map((batch) => ({ id: String(batch.id), batchNumber: batch.batch_number, createdDate: batch.createdAt, totalAmount: nairaToKobo(batch.total_amount), requestCount: batch.request_count, status: titleCase(batch.status) as PayoutBatch['status'] })) }; }
 export async function getPayoutSettings() { const settings = await fetchApi<BackendSettings>('/api/v1/payouts/settings'); return { data: toSettings(settings) }; }
-export async function updatePayoutSettings(input: { minimumAmount?: number; dailyLimit?: number; feeAmount?: number; autoApproveBelow?: number; schedule?: string; requiredKycLevel?: number; holdingPeriodDays?: number; enforceNameMatching?: boolean }) { return fetchApi<BackendSettings>('/api/v1/payouts/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) }); }
+export async function updatePayoutSettings(input: { minimumAmount?: number; dailyLimit?: number; feeAmount?: number; merchantPlatformCommissionRate?: number; autoApproveBelow?: number; schedule?: string; requiredKycLevel?: number; holdingPeriodDays?: number; enforceNameMatching?: boolean }) { return fetchApi<BackendSettings>('/api/v1/payouts/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) }); }

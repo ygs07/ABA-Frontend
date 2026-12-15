@@ -36,6 +36,8 @@ export default function PayoutSettingsPage() {
     updateMutation.mutate({
       minimumAmount: Number(formData.get('minimumAmount')),
       dailyLimit: Number(formData.get('dailyLimit')),
+      feeAmount: Number(formData.get('feeAmount')),
+      merchantPlatformCommissionRate: Number(formData.get('merchantPlatformCommissionRate')),
       autoApproveBelow: Number(formData.get('autoApproveBelow')),
       schedule,
       requiredKycLevel: Number(requiredKycLevel),
@@ -76,6 +78,16 @@ export default function PayoutSettingsPage() {
                 <label className="text-sm font-medium">Auto-Approve Below (₦)</label>
                 <Input name="autoApproveBelow" type="number" defaultValue={settings.data.autoApproveBelow / 100} />
                 <p className="text-xs text-text-muted">Requests below this bypass manual approval.</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Merchant Transfer Fee (₦)</label>
+                <Input name="feeAmount" type="number" min="0" defaultValue={settings.data.feeRule.replace(/[^0-9.]/g, '')} />
+                <p className="text-xs text-text-muted">Deducted from each merchant settlement.</p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Merchant Platform Commission (%)</label>
+                <Input name="merchantPlatformCommissionRate" type="number" min="0" max="100" step="0.0001" defaultValue={settings.data.merchantPlatformCommissionRate} />
+                <p className="text-xs text-text-muted">Deducted from eligible completed order items before settlement.</p>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Schedule</label>

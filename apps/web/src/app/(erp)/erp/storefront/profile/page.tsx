@@ -17,21 +17,13 @@ type MerchantProfile = {
 
 type MediaScope = 'merchant_avatar' | 'merchant_banner';
 
-type MerchantBankAccount = {
+type SettlementBankAccount = {
   id: number;
   bank_name: string;
   account_number: string;
-  account_name: string | null;
-  settlement_frequency: number;
+  account_name: string;
   is_verified: boolean;
-  status: number;
-};
-
-const settlementFrequencyLabels: Record<number, string> = {
-  1: 'Daily',
-  2: 'Weekly',
-  3: 'Monthly',
-  4: 'On request',
+  is_primary: boolean;
 };
 
 export default function MerchantStorefrontProfilePage() {
@@ -40,11 +32,11 @@ export default function MerchantStorefrontProfilePage() {
     queryKey: ['merchant-storefront-profile'],
     queryFn: () => fetchApi<MerchantProfile>('/api/v1/merchants/me'),
   });
-  const { data: bankAccountsResponse, isLoading: isLoadingBankAccounts } = useQuery({
-    queryKey: ['merchant-bank-accounts'],
-    queryFn: () => fetchApi<{ data: MerchantBankAccount[] }>('/api/v1/merchant-bank-accounts?limit=100'),
+  const { data: settlementAccounts = [], isLoading: isLoadingBankAccounts } = useQuery({
+    queryKey: ['merchant-onboarding-settlement-account', merchant?.id],
+    queryFn: () => fetchApi<SettlementBankAccount[]>(`/api/v1/settlement-bank-accounts?ownerType=merchant&ownerId=${merchant!.id}`),
+    enabled: Boolean(merchant?.id),
   });
-  const bankAccounts = bankAccountsResponse?.data ?? [];
   const [logo, setLogo] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -97,18 +89,18 @@ export default function MerchantStorefrontProfilePage() {
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Building2 className="h-5 w-5" /></div>
         <div>
-          <h2 className="text-lg font-semibold">Settlement bank accounts</h2>
-          <p className="mt-1 text-sm text-text-muted">These verified account details are used for merchant settlements.</p>
+          <h2 className="text-lg font-semibold">Settlement bank account</h2>
+          <p className="mt-1 text-sm text-text-muted">This is the verified account submitted during merchant onboarding and is used for every merchant settlement.</p>
         </div>
       </div>
 
       {isLoadingBankAccounts ? (
         <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-brand-600" /></div>
-      ) : bankAccounts.length === 0 ? (
-        <p className="mt-5 rounded-lg bg-surface-2 p-4 text-sm text-text-muted">No settlement bank account has been added yet.</p>
+      ) : settlementAccounts.length === 0 ? (
+        <p className="mt-5 rounded-lg bg-surface-2 p-4 text-sm text-text-muted">Your onboarding settlement account is not available yet.</p>
       ) : (
         <div className="mt-5 grid gap-4 md:grid-cols-2">
-          {bankAccounts.map((account) => (
+          {settlementAccounts.filter((account) => account.is_primary).map((account) => (
             <div key={account.id} className="rounded-lg border border-border p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -122,7 +114,7 @@ export default function MerchantStorefrontProfilePage() {
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div><dt className="text-xs text-text-muted">Account name</dt><dd className="mt-1 font-medium">{account.account_name || 'Pending verification'}</dd></div>
-                <div><dt className="text-xs text-text-muted">Settlement</dt><dd className="mt-1 font-medium">{settlementFrequencyLabels[account.settlement_frequency] ?? '—'}</dd></div>
+                <div><dt className="text-xs text-text-muted">Source</dt><dd className="mt-1 font-medium">Merchant onboarding</dd></div>
               </dl>
             </div>
           ))}
