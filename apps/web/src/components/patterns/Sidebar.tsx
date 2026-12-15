@@ -272,7 +272,10 @@ export function Sidebar({
     ...(authRole ? [authRole] : []),
   ]);
   const hasAccess = (allowedRoles: Role[]) => allowedRoles.some((role) => currentUserRoles.has(role));
-  const displayRole = user?.userType ?? authRole ?? 'No role';
+  const isReadOnlyAdministrator = user?.roles.includes('Read Only Administrator') ?? false;
+  const displayRole = isReadOnlyAdministrator
+    ? 'Read-only Admin'
+    : user?.userType ?? authRole ?? 'No role';
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();

@@ -10,6 +10,7 @@ import { NoPermission } from './NoPermission';
 import { useAuthStore } from '@/features/auth/store';
 import { clearAuthSession, logout as logoutRequest } from '@/features/auth/api/auth.api';
 import { isMerchantUnderReview, isAllowedPathForMerchantUnderReview } from '@/features/auth/utils';
+import { ReadOnlyAdminActionGuard } from './ReadOnlyAdminActionGuard';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
+  const erpContentRef = useRef<HTMLElement>(null);
   
   const user = useAuthStore(state => state.user);
   const activeRole = useAuthStore(state => state.activeRole);
@@ -26,6 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     user && (user.userType === 'Customer' || activeRole === 'Customer'),
   );
   const isRestrictedMerchantRoute = isMerchantUnderReview(user) && !isAllowedPathForMerchantUnderReview(pathname);
+  const isReadOnlyAdministrator = user?.roles.includes('Read Only Administrator') ?? false;
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -122,7 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 sm:gap-4 relative">
             
             {/* Quick Create Dropdown */}
-            <div className="relative">
+            {!isReadOnlyAdministrator && <div className="relative">
               <button 
                 onClick={() => setOpenDropdown(openDropdown === 'create' ? null : 'create')}
                 className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full text-text-muted hover:bg-surface-2 hover:text-text transition-colors"
@@ -144,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* Help dropdown is temporarily disabled. */}
             {/* <div className="relative">
@@ -230,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="hidden lg:flex flex-col items-start">
                   <span className="text-xs font-semibold leading-none">{user ? user.name : 'Jane Doe'}</span>
-                  <span className="text-[10px] text-text-muted leading-none mt-1">{activeRole || 'Admin'}</span>
+                  <span className="text-[10px] text-text-muted leading-none mt-1">{isReadOnlyAdministrator ? 'Read-only Admin' : activeRole || 'Admin'}</span>
                 </div>
               </button>
               {openDropdown === 'user' && (
@@ -254,7 +257,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto relative px-4">
+        <main ref={erpContentRef} className="flex-1 overflow-auto relative px-4">
+          <ReadOnlyAdminActionGuard rootRef={erpContentRef} enabled={isReadOnlyAdministrator} />
+          {isReadOnlyAdministrator && (
+            <div className="mx-auto mt-4 max-w-7xl rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Read-only access: actions that create, edit, approve, or delete records are hidden.
+            </div>
+          )}
           {isRestrictedMerchantRoute ? <MerchantKycRestrictedView /> : children}
         </main>
       </div>

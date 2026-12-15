@@ -199,6 +199,14 @@ export const getProductById = async (id: string): Promise<Product> => {
   return product;
 };
 
+export const duplicateProduct = async (id: string): Promise<Product> => {
+  const product = await fetchApi<BackendProduct>(
+    `/api/v1/products/${encodeURIComponent(id)}/duplicate`,
+    { method: 'POST' },
+  );
+  return toProduct(product);
+};
+
 export type UpdateProductInput = {
   name: string;
   description?: string;

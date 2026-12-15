@@ -29,6 +29,7 @@ type BackendUser = {
 const USER_ROLES: readonly UserRole[] = [
   "Super Admin",
   "Admin",
+  "Read Only Administrator",
   "Customer",
   "Merchant",
   "Vendor",
@@ -40,6 +41,8 @@ const USER_ROLES: readonly UserRole[] = [
 
 function asUserRole(value: string | undefined): UserRole | undefined {
   if (value === "Vendor") return "Merchant";
+  if (value === 'Super Administrator') return 'Super Admin';
+  if (value === 'Administrator') return 'Admin';
   return USER_ROLES.includes(value as UserRole) ? (value as UserRole) : undefined;
 }
 

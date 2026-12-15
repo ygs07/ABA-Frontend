@@ -12,12 +12,16 @@ import { getProductOverview, getProducts, ProductOverview } from '@/features/pro
 import { Product } from '@/features/products/types';
 import { toast } from 'sonner';
 import { downloadCsv } from '@/lib/csv';
+import { useAuthStore } from '@/features/auth/store';
 
 export default function ProductsListPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [overview, setOverview] = useState<ProductOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const isReadOnlyAdministrator = useAuthStore((state) =>
+    state.user?.roles.includes('Read Only Administrator') ?? false,
+  );
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -189,7 +193,7 @@ export default function ProductsListPage() {
         description="Catalogue of all finished goods, materials, and services."
         action={
           <div className="flex gap-2">
-            <Button variant="outline">Import</Button>
+            {/* {!isReadOnlyAdministrator && <Button variant="outline">Import</Button>} */}
             <Link href="/erp/products/new">
               <Button>Add Product</Button>
             </Link>
