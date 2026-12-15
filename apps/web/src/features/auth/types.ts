@@ -2,6 +2,7 @@ export type UserRole =
   | 'Super Admin'
   | 'Admin'
   | 'Read Only Administrator'
+  | 'Analytics'
   | 'Customer'
   | 'Merchant'
   | 'Vendor'

@@ -30,6 +30,7 @@ const USER_ROLES: readonly UserRole[] = [
   "Super Admin",
   "Admin",
   "Read Only Administrator",
+  "Analytics",
   "Customer",
   "Merchant",
   "Vendor",

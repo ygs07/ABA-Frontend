@@ -32,7 +32,11 @@ function StorefrontLoginContent() {
 
     try {
       const response = await loginRequest({ identifier: identifier.trim(), password, rememberMe });
-      const role = response.user.userType ?? response.user.roles[0];
+      const role = response.user.roles.includes('Analytics')
+        ? 'Analytics'
+        : response.user.roles.includes('Read Only Administrator')
+          ? 'Read Only Administrator'
+          : response.user.userType ?? response.user.roles[0];
       if (!role) throw new Error('This user does not have an assigned user type or role.');
       await persistAuthSession(response.token, role, rememberMe);
       login(response.user, role);

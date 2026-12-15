@@ -84,6 +84,17 @@ const NAV_STRUCTURE: NavGroup[] = [
     ]
   },
   {
+    title: 'Analytics',
+    allowedRoles: ['Analytics'],
+    items: [
+      { name: 'Dashboard', href: '/erp/dashboard', icon: LayoutDashboard, allowedRoles: ['Analytics'] },
+      { name: 'Referrals', href: '/erp/referrals', icon: Network, allowedRoles: ['Analytics'] },
+      { name: 'Users', href: '/erp/settings/users', icon: ShieldCheck, allowedRoles: ['Analytics'] },
+      { name: 'KYC Reviews', href: '/erp/kyc', icon: ShieldCheck, allowedRoles: ['Analytics'] },
+      { name: 'Merchant Onboardings', href: '/erp/merchants/onboarding-applications', icon: Store, allowedRoles: ['Analytics'] },
+    ],
+  },
+  {
     title: 'Catalog',
     allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
     items: [
@@ -266,15 +277,22 @@ export function Sidebar({
   const user = useAuthStore(state => state.user);
   const authRole = useAuthStore(state => state.activeRole);
 
-  const currentUserRoles = new Set<Role>([
-    ...(user?.roles ?? []),
-    ...(user?.userType ? [user.userType] : []),
-    ...(authRole ? [authRole] : []),
-  ]);
-  const hasAccess = (allowedRoles: Role[]) => allowedRoles.some((role) => currentUserRoles.has(role));
   const isReadOnlyAdministrator = user?.roles.includes('Read Only Administrator') ?? false;
+  const isAnalyticsUser = user?.roles.includes('Analytics') ?? false;
+  // Analytics is a restricted Admin-user-type role. Do not inherit the
+  // generic Admin navigation from the account's user type or session marker.
+  const currentUserRoles = new Set<Role>(isAnalyticsUser
+    ? ['Analytics']
+    : [
+        ...(user?.roles ?? []),
+        ...(user?.userType ? [user.userType] : []),
+        ...(authRole ? [authRole] : []),
+      ]);
+  const hasAccess = (allowedRoles: Role[]) => allowedRoles.some((role) => currentUserRoles.has(role));
   const displayRole = isReadOnlyAdministrator
     ? 'Read-only Admin'
+    : isAnalyticsUser
+      ? 'Analytics'
     : user?.userType ?? authRole ?? 'No role';
 
   const getInitials = (name: string) => {

@@ -71,12 +71,14 @@ export default function UsersListPage() {
   const queryClient = useQueryClient();
   const activeRole = useAuthStore((state) => state.activeRole);
   const authUser = useAuthStore((state) => state.user);
-  const isReadOnlyAdministrator = authUser?.roles.includes('Read Only Administrator') ?? false;
-  const canEditRoles = !isReadOnlyAdministrator && (activeRole === 'Admin'
+  const hasRestrictedUserManagement = authUser?.roles.some((role) =>
+    role === 'Read Only Administrator' || role === 'Analytics',
+  ) ?? false;
+  const canEditRoles = !hasRestrictedUserManagement && (activeRole === 'Admin'
     || activeRole === 'Super Admin'
     || authUser?.userType === 'Admin'
     || authUser?.userType === 'Super Admin');
-  const canManageUsers = !isReadOnlyAdministrator;
+  const canManageUsers = !hasRestrictedUserManagement;
   const { data, isLoading } = useQuery({
     queryKey: ['erp-settings-users', search],
     queryFn: () => {
@@ -284,7 +286,7 @@ export default function UsersListPage() {
         <DialogHeader>
           <DialogTitle>Edit roles</DialogTitle>
           <DialogDescription>
-            Select the roles assigned to {rolesUser ? displayName(rolesUser) : 'this user'}. Read Only Administrator cannot be combined with other roles.
+            Select the roles assigned to {rolesUser ? displayName(rolesUser) : 'this user'}. Read Only Administrator and Analytics cannot be combined with other roles.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
@@ -292,9 +294,13 @@ export default function UsersListPage() {
             .filter((role) => !role.assignable_user_type_id || role.assignable_user_type_id === rolesUser?.user_type?.id)
             .map((role) => {
             const checked = selectedRoleIds.includes(role.id);
-            const isReadOnly = role.name === 'Read Only Administrator';
+            const isRestrictedRole = role.name === 'Read Only Administrator' || role.name === 'Analytics';
             const anotherRoleSelected = selectedRoleIds.some((id) => id !== role.id);
-            const isDisabled = (isReadOnly && anotherRoleSelected) || (!isReadOnly && selectedRoleIds.some((id) => availableRoles.find((item) => item.id === id)?.name === 'Read Only Administrator'));
+            const hasRestrictedRoleSelected = selectedRoleIds.some((id) => {
+              const selectedRole = availableRoles.find((item) => item.id === id)?.name;
+              return selectedRole === 'Read Only Administrator' || selectedRole === 'Analytics';
+            });
+            const isDisabled = (isRestrictedRole && anotherRoleSelected) || (!isRestrictedRole && hasRestrictedRoleSelected);
             return <label key={role.id} className={`flex items-start gap-3 rounded-lg border p-3 ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${checked ? 'border-primary bg-primary/5' : 'border-border'}`}>
               <input
                 type="checkbox"

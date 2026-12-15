@@ -24,6 +24,7 @@ export function DashboardView() {
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const isMerchant = activeRole === 'Merchant' || user?.roles.includes('Merchant');
+  const isAnalyticsUser = user?.roles.includes('Analytics') ?? false;
 
   const [range, setRange] = useState<DashboardRange>('last_7_days');
   const { data, isLoading, isError } = useQuery({
@@ -43,7 +44,7 @@ export function DashboardView() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Dashboard"
-        description={`Welcome back, here is what's happening today.`}
+        description={isAnalyticsUser ? 'Organization metrics and trends.' : `Welcome back, here is what's happening today.`}
         action={
           <select
             value={range}
@@ -71,28 +72,28 @@ export function DashboardView() {
           title="Revenue"
           value={isLoading || !data ? '—' : formatNaira(data.sales.revenue)}
           supportingText={`${value(data?.sales.orderCount)} orders`}
-          href="/erp/orders"
+          href={isAnalyticsUser ? undefined : '/erp/orders'}
           icon={DollarSign}
         />
         <KpiCard
           title="Total Products"
           value={value(data?.products.total)}
           supportingText={`${value(data?.products.active)} active`}
-          href="/erp/products"
+          href={isAnalyticsUser ? undefined : '/erp/products'}
           icon={Package}
         />
         <KpiCard
           title="Low Stock"
           value={value(data?.products.lowStock)}
           supportingText={`${value(data?.products.outOfStock)} out of stock`}
-          href="/erp/inventory"
+          href={isAnalyticsUser ? undefined : '/erp/inventory'}
           icon={AlertTriangle}
         />
         <KpiCard
           title="Orders"
           value={value(data?.sales.orderCount)}
           supportingText={data ? `${data.scope === 'merchant' ? 'Merchant' : 'Organization'} scope` : undefined}
-          href="/erp/orders"
+          href={isAnalyticsUser ? undefined : '/erp/orders'}
           icon={ShoppingCart}
         />
       </div>
@@ -124,8 +125,8 @@ export function DashboardView() {
         </div>
       </div>
 
-      {/* Tables Section */}
-      <div className="bg-white border border-border rounded-lg shadow-sm overflow-hidden">
+      {/* Analytics is intentionally restricted to metrics and charts. */}
+      {!isAnalyticsUser && <div className="bg-white border border-border rounded-lg shadow-sm overflow-hidden">
         <div className="p-4 border-b border-border flex justify-between items-center">
           <h3 className="font-semibold text-text">Recent Orders</h3>
           <Link href="/erp/orders"><Button variant="outline" size="sm">View All</Button></Link>
@@ -154,7 +155,7 @@ export function DashboardView() {
             </tbody>
           </table>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
