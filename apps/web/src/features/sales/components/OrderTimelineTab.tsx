@@ -3,14 +3,17 @@ import { Button } from '@/components/ui/button';
 
 interface OrderTimelineTabProps {
   order: Order;
+  hideCustomer?: boolean;
 }
 
-export function OrderTimelineTab({ order }: OrderTimelineTabProps) {
+export function OrderTimelineTab({ order, hideCustomer = false }: OrderTimelineTabProps) {
   const events = [
     {
       id: 1,
       title: 'Order Created',
-      description: `Order placed by ${order.customerName} via ${order.channel}.`,
+      description: hideCustomer
+        ? `Order placed via ${order.channel}.`
+        : `Order placed by ${order.customerName} via ${order.channel}.`,
       actor: 'System',
       date: new Date(order.createdAt),
       type: 'creation'

@@ -18,7 +18,7 @@ export type DashboardData = {
   recentOrders: Array<{
     id: number;
     orderNumber: string;
-    customerName: string;
+    customerName?: string;
     createdAt: string;
     totalAmount: number;
     status: string;

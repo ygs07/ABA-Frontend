@@ -45,4 +45,5 @@ export interface LoginResponse {
   token: string;
   user: User;
   requires2FA?: boolean;
+  redirectToAccount?: boolean;
 }

@@ -22,6 +22,8 @@ const formatNaira = (amount: number) =>
 
 export function DashboardView() {
   const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const isMerchant = activeRole === 'Merchant' || user?.roles.includes('Merchant');
 
   const [range, setRange] = useState<DashboardRange>('last_7_days');
   const { data, isLoading, isError } = useQuery({
@@ -133,22 +135,22 @@ export function DashboardView() {
             <thead className="bg-surface-1 text-text-muted text-xs uppercase font-semibold">
               <tr>
                 <th className="px-4 py-3">Order ID</th>
-                <th className="px-4 py-3">Customer</th>
+                {!isMerchant && <th className="px-4 py-3">Customer</th>}
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3 text-right">Amount</th>
                 <th className="px-4 py-3 text-center">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-text">
-              {isLoading ? <tr><td colSpan={5} className="px-4 py-8 text-center text-text-muted">Loading orders…</td></tr> : data?.recentOrders.length ? data.recentOrders.map((order) => (
+              {isLoading ? <tr><td colSpan={isMerchant ? 4 : 5} className="px-4 py-8 text-center text-text-muted">Loading orders…</td></tr> : data?.recentOrders.length ? data.recentOrders.map((order) => (
                 <tr key={order.id} className="hover:bg-surface-1">
                   <td className="px-4 py-3 font-medium"><Link href={`/erp/orders/${order.id}`} className="hover:text-brand-600">{order.orderNumber}</Link></td>
-                  <td className="px-4 py-3">{order.customerName}</td>
+                  {!isMerchant && <td className="px-4 py-3">{order.customerName}</td>}
                   <td className="px-4 py-3 text-text-muted">{new Date(order.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">{formatNaira(order.totalAmount)}</td>
                   <td className="px-4 py-3 text-center"><span className="inline-block px-2 py-1 bg-brand-50 text-brand-700 text-xs rounded-full font-medium capitalize">{order.status.replaceAll('_', ' ')}</span></td>
                 </tr>
-              )) : <tr><td colSpan={5} className="px-4 py-8 text-center text-text-muted">No orders in this period.</td></tr>}
+              )) : <tr><td colSpan={isMerchant ? 4 : 5} className="px-4 py-8 text-center text-text-muted">No orders in this period.</td></tr>}
             </tbody>
           </table>
         </div>

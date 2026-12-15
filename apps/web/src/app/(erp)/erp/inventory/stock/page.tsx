@@ -10,6 +10,7 @@ import { AmountText } from '@/components/patterns/AmountText';
 import { getStockLevels } from '@/features/inventory/api/inventory.api';
 import { StockLevel } from '@/features/inventory/types';
 import { toast } from 'sonner';
+import { downloadCsv } from '@/lib/csv';
 
 export default function StockLevelsPage() {
   const [stocks, setStocks] = useState<StockLevel[]>([]);
@@ -128,6 +129,20 @@ export default function StockLevelsPage() {
     }
   ];
 
+  const exportStock = () => {
+    downloadCsv(`stock-levels-${new Date().toISOString().slice(0, 10)}`, [
+      { header: 'Product', value: (stock: StockLevel) => stock.productName },
+      { header: 'SKU', value: (stock: StockLevel) => stock.sku },
+      { header: 'Location', value: (stock: StockLevel) => stock.locationName },
+      { header: 'On hand', value: (stock: StockLevel) => stock.onHand },
+      { header: 'Reserved', value: (stock: StockLevel) => stock.reserved },
+      { header: 'Available', value: (stock: StockLevel) => stock.available },
+      { header: 'Value (NGN)', value: (stock: StockLevel) => (stock.totalValue / 100).toFixed(2) },
+      { header: 'Status', value: (stock: StockLevel) => stock.status },
+    ], filtered);
+    toast.success('Stock levels exported as CSV.');
+  };
+
   return (
     <div className="space-y-6 pb-20">
       <PageHeader 
@@ -135,7 +150,7 @@ export default function StockLevelsPage() {
         description="Comprehensive view of all inventory across warehouses and store locations."
         action={
           <div className="flex gap-2">
-            <Button variant="outline">Export CSV</Button>
+            <Button variant="outline" onClick={exportStock}>Export CSV</Button>
             <Link href="/erp/inventory/adjustments/new">
               <Button>Stock Adjustment</Button>
             </Link>

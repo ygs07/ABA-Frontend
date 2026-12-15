@@ -95,7 +95,10 @@ export async function getAuthenticatedUser(): Promise<User | null | undefined> {
 export const login = async (data: LoginInput): Promise<LoginResponse> => {
   console.log("API_MODE:", API_MODE);
   if (API_MODE !== "mock") {
-    const { access_token } = await fetchApi<{ access_token: string }>("/api/v1/auth/login", {
+    const { access_token, redirect_to_account } = await fetchApi<{
+      access_token: string;
+      redirect_to_account?: boolean;
+    }>("/api/v1/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -109,7 +112,11 @@ export const login = async (data: LoginInput): Promise<LoginResponse> => {
       headers: { Authorization: `Bearer ${access_token}` },
     });
 
-    return { token: access_token, user: toUser(profile) };
+    return {
+      token: access_token,
+      user: toUser(profile),
+      redirectToAccount: Boolean(redirect_to_account),
+    };
   }
 
   await delay(800);

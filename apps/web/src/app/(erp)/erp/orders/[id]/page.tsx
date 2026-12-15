@@ -15,6 +15,7 @@ import { OrderFulfilmentTab } from '@/features/sales/components/OrderFulfilmentT
 import { OrderReturnsTab } from '@/features/sales/components/OrderReturnsTab';
 import { OrderTimelineTab } from '@/features/sales/components/OrderTimelineTab';
 import { OrderCommissionsTab } from '@/features/sales/components/OrderCommissionsTab';
+import { useAuthStore } from '@/features/auth/store';
 const TABS = ['Overview', 'Items', 'Payments', 'Commissions', 'Fulfilment', 'Returns', 'Timeline'];
 
 export default function OrderDetailPage() {
@@ -27,6 +28,9 @@ export default function OrderDetailPage() {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [activeTab, setActiveTab] = useState('Overview');
   const [selectedStatus, setSelectedStatus] = useState<number | null>(null);
+  const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const isMerchant = activeRole === 'Merchant' || user?.roles.includes('Merchant');
 
   const changeOrderStatus = async (nextStatus: number, successMessage: string) => {
     if (!order || isUpdatingStatus) return;
@@ -114,7 +118,7 @@ export default function OrderDetailPage() {
             </span>
           </div>
           <div className="text-sm text-text-muted">
-            Customer: <span className="font-medium text-text">{order.customerName}</span> • Placed: {new Date(order.createdAt).toLocaleString()}
+            {isMerchant ? 'Placed' : <>Customer: <span className="font-medium text-text">{order.customerName}</span> • Placed</>}: {new Date(order.createdAt).toLocaleString()}
           </div>
         </div>
 
@@ -205,7 +209,7 @@ export default function OrderDetailPage() {
 
       {/* Tab Content */}
       <div className="pt-2">
-        {activeTab === 'Overview' && <OrderOverviewTab order={order} />}
+        {activeTab === 'Overview' && <OrderOverviewTab order={order} hideCustomer={isMerchant} />}
         {activeTab === 'Items' && <OrderItemsTab order={order} onUpdateItem={updateItem} />}
         {activeTab === 'Payments' && <OrderPaymentsTab order={order} />}
         {activeTab === 'Commissions' && <OrderCommissionsTab orderId={order.id} />}
@@ -218,7 +222,7 @@ export default function OrderDetailPage() {
           />
         )}
         {activeTab === 'Returns' && <OrderReturnsTab order={order} />}
-        {activeTab === 'Timeline' && <OrderTimelineTab order={order} />}
+        {activeTab === 'Timeline' && <OrderTimelineTab order={order} hideCustomer={isMerchant} />}
       </div>
 
     </div>

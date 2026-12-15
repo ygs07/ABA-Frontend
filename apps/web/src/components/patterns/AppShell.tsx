@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, Bell, Plus, HelpCircle, Menu, ChevronRight } from 'lucide-react';
+import { Search, Plus, Menu, ChevronRight } from 'lucide-react';
 import { brand } from '@/config/brand';
 import { Sidebar } from './Sidebar';
 import { MerchantKycRestrictedView } from './MerchantKycRestrictedView';
@@ -146,8 +146,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            {/* Help Dropdown */}
-            <div className="relative">
+            {/* Help dropdown is temporarily disabled. */}
+            {/* <div className="relative">
               <button 
                 onClick={() => setOpenDropdown(openDropdown === 'help' ? null : 'help')}
                 className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full text-text-muted hover:bg-surface-2 hover:text-text transition-colors"
@@ -161,10 +161,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link href="#" className="block px-4 py-2 text-sm hover:bg-surface-2">Keyboard Shortcuts</Link>
                 </div>
               )}
-            </div>
+            </div> */}
 
-            {/* Notifications Popover */}
-            <div className="relative">
+            {/* Notifications are temporarily disabled. */}
+            {/* <div className="relative">
               <button 
                 onClick={() => setOpenDropdown(openDropdown === 'notifications' ? null : 'notifications')}
                 className="relative flex items-center justify-center w-8 h-8 rounded-full text-text-muted hover:bg-surface-2 hover:text-text transition-colors"
@@ -215,7 +215,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </div>
               )}
-            </div>
+            </div> */}
 
             <div className="h-5 w-px bg-border mx-1 hidden sm:block"></div>
             

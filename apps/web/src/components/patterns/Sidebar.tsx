@@ -66,7 +66,7 @@ const NAV_STRUCTURE: NavGroup[] = [
     allowedRoles: ['Super Admin', 'Admin', 'Merchant', 'Staff'],
     items: [
       { name: 'Orders', href: '/erp/orders', icon: ShoppingCart, allowedRoles: ['Super Admin', 'Admin', 'Merchant', 'Staff'] },
-      { name: 'Customers', href: '/erp/customers', icon: Users, allowedRoles: ['Super Admin', 'Admin', 'Merchant', 'Staff'] },
+      { name: 'Customers', href: '/erp/customers', icon: Users, allowedRoles: ['Super Admin', 'Admin', 'Staff'] },
       {
         name: 'Referrals',
         icon: Network,

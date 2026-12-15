@@ -10,8 +10,13 @@ import { AmountText } from '@/components/patterns/AmountText';
 import { getOrders } from '@/features/sales/api/sales.api';
 import { Order } from '@/features/sales/types';
 import { toast } from 'sonner';
+import { useAuthStore } from '@/features/auth/store';
+import { downloadCsv } from '@/lib/csv';
 
 export default function OrdersPage() {
+  const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const isMerchant = activeRole === 'Merchant' || user?.roles.includes('Merchant');
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -36,6 +41,20 @@ export default function OrdersPage() {
     fetchOrders();
   }, [search, status, startDate, endDate]);
 
+  const exportOrders = () => {
+    const columns = [
+      { header: 'Order number', value: (order: Order) => order.orderNumber },
+      { header: 'Date', value: (order: Order) => new Date(order.createdAt).toLocaleString() },
+      ...(!isMerchant ? [{ header: 'Customer', value: (order: Order) => order.customerName }] : []),
+      { header: 'Total (NGN)', value: (order: Order) => (order.totalAmount / 100).toFixed(2) },
+      { header: 'Payment status', value: (order: Order) => order.paymentStatus },
+      { header: 'Payment method', value: (order: Order) => order.paymentMethod ?? '' },
+      { header: 'Order status', value: (order: Order) => order.status },
+    ];
+    downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}`, columns, orders);
+    toast.success('Orders exported as CSV.');
+  };
+
 
   const columns = [
     { 
@@ -55,11 +74,11 @@ export default function OrdersPage() {
         return <span className="text-sm">{d.toLocaleDateString()}</span>;
       }
     },
-    { 
-      accessorKey: 'customerName', 
+    ...(!isMerchant ? [{
+      accessorKey: 'customerName',
       header: 'Customer',
-      cell: (info: any) => <span className="font-medium text-sm">{info.getValue()}</span>
-    },
+      cell: (info: any) => <span className="font-medium text-sm">{info.getValue()}</span>,
+    }] : []),
     { 
       accessorKey: 'channel', 
       header: 'Channel',
@@ -130,10 +149,10 @@ export default function OrdersPage() {
     <div className="space-y-6 pb-20">
       <PageHeader 
         title="Orders" 
-        description="Manage customer orders across all channels."
+        description={isMerchant ? 'Manage orders containing your products.' : 'Manage customer orders across all channels.'}
         action={
           <div className="flex gap-2">
-            <Button variant="outline">Export</Button>
+            <Button variant="outline" onClick={exportOrders}>Export CSV</Button>
             <Link href="/erp/orders/new">
               <Button>New Order</Button>
             </Link>
@@ -144,7 +163,7 @@ export default function OrdersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="w-full max-w-md">
           <Input 
-            placeholder="Search order number or customer..." 
+            placeholder={isMerchant ? 'Search order number...' : 'Search order number or customer...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
