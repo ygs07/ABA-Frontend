@@ -107,7 +107,7 @@ export default function MerchantOnboardingApplicationsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-surface-1 text-xs uppercase tracking-wide text-text-muted">
-                <tr><th className="px-5 py-3">Business</th><th className="px-5 py-3">Owner</th><th className="px-5 py-3">Submitted</th><th className="px-5 py-3">Status</th><th className="px-5 py-3" /></tr>
+                <tr><th className="px-5 py-3">Business</th><th className="px-5 py-3">Owner</th><th className="px-5 py-3">Submitted</th><th className="px-5 py-3">Status</th>{!isAnalyticsUser && <th className="px-5 py-3" />}</tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {applications.map((application) => (
@@ -116,7 +116,7 @@ export default function MerchantOnboardingApplicationsPage() {
                     <td className="px-5 py-4"><p>{application.owner_name}</p><p className="text-xs text-text-muted">{application.email}</p></td>
                     <td className="px-5 py-4 text-text-muted">{new Date(application.submitted_at).toLocaleDateString()}</td>
                     <td className="px-5 py-4"><span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium">{statusLabel[application.status] ?? 'Unknown'}</span></td>
-                    <td className="px-5 py-4 text-right"><Link href={`/erp/merchants/onboarding-applications/${application.id}`}><Button size="sm" variant="outline"><Eye className="mr-1.5 h-4 w-4" />{isAnalyticsUser ? 'View' : 'Review'}</Button></Link></td>
+                    {!isAnalyticsUser && <td className="px-5 py-4 text-right"><Link href={`/erp/merchants/onboarding-applications/${application.id}`}><Button size="sm" variant="outline"><Eye className="mr-1.5 h-4 w-4" />Review</Button></Link></td>}
                   </tr>
                 ))}
               </tbody>

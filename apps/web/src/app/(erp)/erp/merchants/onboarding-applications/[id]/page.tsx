@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, FileText, History, Loader2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,7 @@ function displayValue(value: unknown) {
 
 export default function OnboardingApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const isAnalyticsUser = useAuthStore((state) => state.user?.roles.includes('Analytics') ?? false);
   const [application, setApplication] = useState<Application | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,13 +49,20 @@ export default function OnboardingApplicationDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
 
   const load = useCallback(async () => {
+    if (isAnalyticsUser) return;
     setIsLoading(true);
     try { setApplication(await fetchApi<Application>(`/api/v1/merchant-onboarding/applications/${id}`)); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to load application.'); }
     finally { setIsLoading(false); }
-  }, [id]);
+  }, [id, isAnalyticsUser]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (isAnalyticsUser) {
+      router.replace('/erp/merchants/onboarding-applications');
+      return;
+    }
+    void load();
+  }, [isAnalyticsUser, load, router]);
 
   const review = async (status: 3 | 4) => {
     if (status === 4 && !rejectionReason.trim()) { toast.error('Provide a rejection reason.'); return; }
