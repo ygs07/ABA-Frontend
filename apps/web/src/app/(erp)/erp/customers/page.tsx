@@ -16,6 +16,7 @@ import {
 import { Customer } from '@/features/customers/types';
 import { useAuthStore } from '@/features/auth/store';
 import { toast } from 'sonner';
+import { downloadCsv } from '@/lib/csv';
 
 export default function CustomersListPage() {
   const isMerchant = useAuthStore((state) => state.user?.userType === 'Merchant');
@@ -128,6 +129,19 @@ export default function CustomersListPage() {
     { label: 'With Referrals', value: overview?.customersWithReferrals.toLocaleString() ?? '—' },
   ];
 
+  const exportCustomers = () => {
+    downloadCsv(`customers-${new Date().toISOString().slice(0, 10)}`, [
+      { header: 'Customer number', value: (customer: Customer) => customer.customerNo },
+      { header: 'Name', value: (customer: Customer) => customer.type === 'Business' ? customer.companyName ?? '' : `${customer.firstName} ${customer.lastName}`.trim() },
+      { header: 'Phone', value: (customer: Customer) => customer.phone },
+      { header: 'Email', value: (customer: Customer) => customer.email ?? '' },
+      { header: 'Orders', value: (customer: Customer) => customer.ordersCount },
+      { header: 'Total spent (NGN)', value: (customer: Customer) => (customer.totalSpent / 100).toFixed(2) },
+      { header: 'Status', value: (customer: Customer) => customer.status },
+    ], customers);
+    toast.success('Customers exported as CSV.');
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader 
@@ -156,7 +170,7 @@ export default function CustomersListPage() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">Filters</Button>
-          <Button variant="outline">Export</Button>
+          <Button variant="outline" onClick={exportCustomers}>Export CSV</Button>
         </div>
       </div>
 

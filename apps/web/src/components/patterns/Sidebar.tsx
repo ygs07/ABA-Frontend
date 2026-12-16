@@ -66,7 +66,7 @@ const NAV_STRUCTURE: NavGroup[] = [
     allowedRoles: ['Super Admin', 'Admin', 'Merchant', 'Staff'],
     items: [
       { name: 'Orders', href: '/erp/orders', icon: ShoppingCart, allowedRoles: ['Super Admin', 'Admin', 'Merchant', 'Staff'] },
-      { name: 'Customers', href: '/erp/customers', icon: Users, allowedRoles: ['Super Admin', 'Admin', 'Merchant', 'Staff'] },
+      { name: 'Customers', href: '/erp/customers', icon: Users, allowedRoles: ['Super Admin', 'Admin', 'Staff'] },
       {
         name: 'Referrals',
         icon: Network,
@@ -82,6 +82,17 @@ const NAV_STRUCTURE: NavGroup[] = [
       },
       // { name: 'Merchant POS', href: '/pos', icon: MonitorSmartphone, external: true, allowedRoles: ['Super Admin', 'Admin', 'Merchant'] }
     ]
+  },
+  {
+    title: 'Analytics',
+    allowedRoles: ['Analytics'],
+    items: [
+      { name: 'Dashboard', href: '/erp/dashboard', icon: LayoutDashboard, allowedRoles: ['Analytics'] },
+      { name: 'Referrals', href: '/erp/referrals', icon: Network, allowedRoles: ['Analytics'] },
+      { name: 'Users', href: '/erp/settings/users', icon: ShieldCheck, allowedRoles: ['Analytics'] },
+      { name: 'KYC Reviews', href: '/erp/kyc', icon: ShieldCheck, allowedRoles: ['Analytics'] },
+      { name: 'Merchant Onboardings', href: '/erp/merchants/onboarding-applications', icon: Store, allowedRoles: ['Analytics'] },
+    ],
   },
   {
     title: 'Catalog',
@@ -136,7 +147,7 @@ const NAV_STRUCTURE: NavGroup[] = [
   // },
   {
     title: 'Money',
-    allowedRoles: ['Super Admin', 'Admin'],
+    allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
     items: [
       {
         name: 'Payments',
@@ -155,12 +166,12 @@ const NAV_STRUCTURE: NavGroup[] = [
         icon: BadgePercent,
         badge: 5,
         badgeVariant: 'brand',
-        allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
+        allowedRoles: ['Super Admin', 'Admin'],
         children: [
-          { name: 'Overview', href: '/erp/commissions', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
-          { name: 'Records', href: '/erp/commissions/records', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
+          { name: 'Overview', href: '/erp/commissions', allowedRoles: ['Super Admin', 'Admin'] },
+          { name: 'Records', href: '/erp/commissions/records', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Approvals', href: '/erp/commissions/approvals', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Plans & Rules', href: '/erp/commissions/rules', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
+          { name: 'Plans & Rules', href: '/erp/commissions/rules', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Simulator', href: '/erp/commissions/simulator', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Reversals', href: '/erp/commissions/reversals', allowedRoles: ['Super Admin', 'Admin'] }
         ]
@@ -168,11 +179,9 @@ const NAV_STRUCTURE: NavGroup[] = [
       {
         name: 'Payouts',
         icon: Banknote,
-        badge: 14,
-        badgeVariant: 'error',
-        allowedRoles: ['Super Admin', 'Admin'],
+        allowedRoles: ['Super Admin', 'Admin', 'Merchant'],
         children: [
-          { name: 'Overview', href: '/erp/payouts', allowedRoles: ['Super Admin', 'Admin'] },
+          { name: 'Overview', href: '/erp/payouts', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
           { name: 'Batches', href: '/erp/payouts/batches', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Settings', href: '/erp/payouts/settings', allowedRoles: ['Super Admin', 'Admin'] }
         ]
@@ -268,13 +277,23 @@ export function Sidebar({
   const user = useAuthStore(state => state.user);
   const authRole = useAuthStore(state => state.activeRole);
 
-  const currentUserRoles = new Set<Role>([
-    ...(user?.roles ?? []),
-    ...(user?.userType ? [user.userType] : []),
-    ...(authRole ? [authRole] : []),
-  ]);
+  const isReadOnlyAdministrator = user?.roles.includes('Read Only Administrator') ?? false;
+  const isAnalyticsUser = user?.roles.includes('Analytics') ?? false;
+  // Analytics is a restricted Admin-user-type role. Do not inherit the
+  // generic Admin navigation from the account's user type or session marker.
+  const currentUserRoles = new Set<Role>(isAnalyticsUser
+    ? ['Analytics']
+    : [
+        ...(user?.roles ?? []),
+        ...(user?.userType ? [user.userType] : []),
+        ...(authRole ? [authRole] : []),
+      ]);
   const hasAccess = (allowedRoles: Role[]) => allowedRoles.some((role) => currentUserRoles.has(role));
-  const displayRole = user?.userType ?? authRole ?? 'No role';
+  const displayRole = isReadOnlyAdministrator
+    ? 'Read-only Admin'
+    : isAnalyticsUser
+      ? 'Analytics'
+    : user?.userType ?? authRole ?? 'No role';
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();

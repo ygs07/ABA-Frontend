@@ -53,7 +53,10 @@ async function resolveRefreshedSessionRole(accessToken: string): Promise<string 
     ? payload.data
     : payload;
 
-  return user?.user_type?.name ?? user?.roles?.find((role) => role.name)?.name;
+  const restrictedRole = user?.roles?.find(
+    (role) => role.name === 'Analytics' || role.name === 'Read Only Administrator',
+  )?.name;
+  return restrictedRole ?? user?.user_type?.name ?? user?.roles?.find((role) => role.name)?.name;
 }
 
 async function refreshAuthenticatedSession(): Promise<RefreshSessionResult> {

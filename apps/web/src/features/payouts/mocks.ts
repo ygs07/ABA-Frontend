@@ -71,6 +71,7 @@ export const mockPayoutSettings: PayoutSettings = {
   dailyLimit: 100000000, // ₦1,000,000
   schedule: 'On request',
   feeRule: 'Flat ₦50',
+  merchantPlatformCommissionRate: 0,
   autoApproveBelow: 1000000, // ₦10,000
   requiredKycLevel: 2,
   holdingPeriodDays: 3,

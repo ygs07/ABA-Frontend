@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { getProductById } from '@/features/products/api/products.api';
+import { duplicateProduct, getProductById } from '@/features/products/api/products.api';
 import { Product } from '@/features/products/types';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ export default function ProductDetailsPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('Overview');
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
   useEffect(() => {
     getProductById(id)
@@ -48,6 +49,19 @@ export default function ProductDetailsPage() {
 
   const statusColor = product.status === 'Active' ? 'bg-success-bg text-success border-success-border' : 'bg-surface-2 text-text-muted border-border';
   const margin = product.sellingPrice > 0 ? ((product.sellingPrice - product.price) / product.sellingPrice) * 100 : 0;
+
+  const duplicate = async () => {
+    setIsDuplicating(true);
+    try {
+      const copy = await duplicateProduct(product.id);
+      toast.success('Product duplicated as an inactive draft.');
+      router.push(`/erp/products/${encodeURIComponent(copy.id)}/edit`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to duplicate product.');
+    } finally {
+      setIsDuplicating(false);
+    }
+  };
 
   const variantColumns = [
     { accessorKey: 'name', header: 'Variant Name', cell: (info: any) => <span className="font-medium">{info.getValue()}</span> },
@@ -101,7 +115,9 @@ export default function ProductDetailsPage() {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline">Duplicate</Button>
+          <Button variant="outline" onClick={() => void duplicate()} disabled={isDuplicating}>
+            {isDuplicating ? 'Duplicating…' : 'Duplicate'}
+          </Button>
           <Button
             variant="outline"
             onClick={() => router.push(`/erp/inventory/adjustments/new?productId=${encodeURIComponent(product.id)}`)}

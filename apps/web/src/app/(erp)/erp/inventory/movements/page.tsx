@@ -10,6 +10,7 @@ import { getStockMovements } from '@/features/inventory/api/inventory.api';
 import { StockMovement } from '@/features/inventory/types';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { downloadCsv } from '@/lib/csv';
 
 export default function StockMovementsPage() {
   const [movements, setMovements] = useState<StockMovement[]>([]);
@@ -119,13 +120,27 @@ export default function StockMovementsPage() {
     }
   ];
 
+  const exportMovements = () => {
+    downloadCsv(`stock-movements-${new Date().toISOString().slice(0, 10)}`, [
+      { header: 'Date', value: (movement: StockMovement) => new Date(movement.date).toLocaleString() },
+      { header: 'Reference', value: (movement: StockMovement) => movement.movementNo },
+      { header: 'Type', value: (movement: StockMovement) => formatType(movement.type) },
+      { header: 'Product', value: (movement: StockMovement) => movement.productName },
+      { header: 'Quantity', value: (movement: StockMovement) => movement.quantity },
+      { header: 'Balance after', value: (movement: StockMovement) => movement.balanceAfter },
+      { header: 'Source', value: (movement: StockMovement) => movement.sourceDocument.ref },
+      { header: 'User', value: (movement: StockMovement) => movement.userName },
+    ], filtered);
+    toast.success('Stock movements exported as CSV.');
+  };
+
   return (
     <div className="space-y-6 pb-20">
       <PageHeader 
         title="Stock Movements" 
         description="Append-only ledger of all inventory transactions and adjustments."
         action={
-          <Button variant="outline">Export CSV</Button>
+          <Button variant="outline" onClick={exportMovements}>Export CSV</Button>
         }
       />
 

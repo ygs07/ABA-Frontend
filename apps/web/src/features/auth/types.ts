@@ -1,6 +1,8 @@
 export type UserRole =
   | 'Super Admin'
   | 'Admin'
+  | 'Read Only Administrator'
+  | 'Analytics'
   | 'Customer'
   | 'Merchant'
   | 'Vendor'
@@ -45,4 +47,5 @@ export interface LoginResponse {
   token: string;
   user: User;
   requires2FA?: boolean;
+  redirectToAccount?: boolean;
 }

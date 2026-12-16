@@ -11,12 +11,17 @@ import { AmountText } from '@/components/patterns/AmountText';
 import { getProductOverview, getProducts, ProductOverview } from '@/features/products/api/products.api';
 import { Product } from '@/features/products/types';
 import { toast } from 'sonner';
+import { downloadCsv } from '@/lib/csv';
+import { useAuthStore } from '@/features/auth/store';
 
 export default function ProductsListPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [overview, setOverview] = useState<ProductOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const isReadOnlyAdministrator = useAuthStore((state) =>
+    state.user?.roles.includes('Read Only Administrator') ?? false,
+  );
 
   const fetchProducts = async () => {
     setIsLoading(true);
@@ -167,6 +172,20 @@ export default function ProductsListPage() {
     { label: 'Out of Stock', value: overview?.outOfStock },
   ];
 
+  const exportProducts = () => {
+    downloadCsv(`products-${new Date().toISOString().slice(0, 10)}`, [
+      { header: 'Name', value: (product: Product) => product.name },
+      { header: 'SKU', value: (product: Product) => product.sku },
+      { header: 'Category', value: (product: Product) => product.categoryName },
+      { header: 'Type', value: (product: Product) => product.type },
+      { header: 'Cost price (NGN)', value: (product: Product) => (product.price / 100).toFixed(2) },
+      { header: 'Selling price (NGN)', value: (product: Product) => (product.sellingPrice / 100).toFixed(2) },
+      { header: 'Stock', value: (product: Product) => product.totalStock },
+      { header: 'Status', value: (product: Product) => product.status },
+    ], filteredProducts);
+    toast.success('Products exported as CSV.');
+  };
+
   return (
     <div className="space-y-6 pb-20">
       <PageHeader 
@@ -174,7 +193,7 @@ export default function ProductsListPage() {
         description="Catalogue of all finished goods, materials, and services."
         action={
           <div className="flex gap-2">
-            <Button variant="outline">Import</Button>
+            {/* {!isReadOnlyAdministrator && <Button variant="outline">Import</Button>} */}
             <Link href="/erp/products/new">
               <Button>Add Product</Button>
             </Link>
@@ -202,7 +221,7 @@ export default function ProductsListPage() {
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
           <Button variant="outline" className="flex-1 sm:flex-none">Filters</Button>
-          <Button variant="outline" className="flex-1 sm:flex-none">Export</Button>
+          <Button variant="outline" className="flex-1 sm:flex-none" onClick={exportProducts}>Export CSV</Button>
         </div>
       </div>
 

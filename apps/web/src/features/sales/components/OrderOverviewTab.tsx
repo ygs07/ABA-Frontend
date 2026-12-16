@@ -2,24 +2,25 @@ import { Order } from '../types';
 
 interface OrderOverviewTabProps {
   order: Order;
+  hideCustomer?: boolean;
 }
 
-export function OrderOverviewTab({ order }: OrderOverviewTabProps) {
+export function OrderOverviewTab({ order, hideCustomer = false }: OrderOverviewTabProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div className="bg-surface p-6 rounded-xl border border-border">
-        <h3 className="font-medium text-lg mb-4">Customer & Merchant</h3>
+        <h3 className="font-medium text-lg mb-4">{hideCustomer ? 'Order Details' : 'Customer & Merchant'}</h3>
         <dl className="space-y-4 text-sm">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-text-muted text-xs mb-1">Customer</dt>
-              <dd className="font-medium">{order.customerName}</dd>
-            </div>
-            <div>
-              <dt className="text-text-muted text-xs mb-1">Contact</dt>
-              <dd className="font-medium">{order.customerPhone || 'N/A'}</dd>
-            </div>
-          </div>
+          {!hideCustomer && <div className="grid grid-cols-2 gap-4">
+              <div>
+                <dt className="text-text-muted text-xs mb-1">Customer</dt>
+                <dd className="font-medium">{order.customerName}</dd>
+              </div>
+              <div>
+                <dt className="text-text-muted text-xs mb-1">Contact</dt>
+                <dd className="font-medium">{order.customerPhone || 'N/A'}</dd>
+              </div>
+            </div>}
           <div>
             <dt className="text-text-muted text-xs mb-1">Fulfilling Merchant</dt>
             <dd className="font-medium">{order.merchantName}</dd>

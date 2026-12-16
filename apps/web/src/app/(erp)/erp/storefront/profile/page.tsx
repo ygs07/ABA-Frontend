@@ -2,7 +2,7 @@
 
 import { ChangeEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, Loader2 } from 'lucide-react';
+import { Building2, CheckCircle2, ImagePlus, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Button } from '@/components/ui/button';
 import { fetchApi } from '@/lib/api';
@@ -17,11 +17,25 @@ type MerchantProfile = {
 
 type MediaScope = 'merchant_avatar' | 'merchant_banner';
 
+type SettlementBankAccount = {
+  id: number;
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+  is_verified: boolean;
+  is_primary: boolean;
+};
+
 export default function MerchantStorefrontProfilePage() {
   const queryClient = useQueryClient();
   const { data: merchant, isLoading } = useQuery({
     queryKey: ['merchant-storefront-profile'],
     queryFn: () => fetchApi<MerchantProfile>('/api/v1/merchants/me'),
+  });
+  const { data: settlementAccounts = [], isLoading: isLoadingBankAccounts } = useQuery({
+    queryKey: ['merchant-onboarding-settlement-account', merchant?.id],
+    queryFn: () => fetchApi<SettlementBankAccount[]>(`/api/v1/settlement-bank-accounts?ownerType=merchant&ownerId=${merchant!.id}`),
+    enabled: Boolean(merchant?.id),
   });
   const [logo, setLogo] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
@@ -70,5 +84,42 @@ export default function MerchantStorefrontProfilePage() {
       </div>
       <div className="mt-6 border-t border-border pt-5"><Button onClick={() => void save()} disabled={isSaving}>{isSaving ? 'Saving…' : 'Save storefront media'}</Button></div>
     </div>
+
+    <section className="rounded-xl border border-border bg-surface p-6">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><Building2 className="h-5 w-5" /></div>
+        <div>
+          <h2 className="text-lg font-semibold">Settlement bank account</h2>
+          <p className="mt-1 text-sm text-text-muted">This is the verified account submitted during merchant onboarding and is used for every merchant settlement.</p>
+        </div>
+      </div>
+
+      {isLoadingBankAccounts ? (
+        <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-brand-600" /></div>
+      ) : settlementAccounts.length === 0 ? (
+        <p className="mt-5 rounded-lg bg-surface-2 p-4 text-sm text-text-muted">Your onboarding settlement account is not available yet.</p>
+      ) : (
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          {settlementAccounts.filter((account) => account.is_primary).map((account) => (
+            <div key={account.id} className="rounded-lg border border-border p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-medium text-text">{account.bank_name}</p>
+                  <p className="mt-1 font-mono text-sm text-text-muted">{account.account_number}</p>
+                </div>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${account.is_verified ? 'bg-success-bg text-success' : 'bg-warning-bg text-warning-dark'}`}>
+                  {account.is_verified && <CheckCircle2 className="h-3.5 w-3.5" />}
+                  {account.is_verified ? 'Verified' : 'Pending verification'}
+                </span>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div><dt className="text-xs text-text-muted">Account name</dt><dd className="mt-1 font-medium">{account.account_name || 'Pending verification'}</dd></div>
+                <div><dt className="text-xs text-text-muted">Source</dt><dd className="mt-1 font-medium">Merchant onboarding</dd></div>
+              </dl>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   </div>;
 }
