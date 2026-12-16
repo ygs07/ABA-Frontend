@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { fetchApi } from '@/lib/api';
+import { useAuthStore } from '@/features/auth/store';
 
 type OnboardingApplication = {
   id: number;
@@ -38,6 +39,7 @@ const statusLabel: Record<number, string> = {
 };
 
 export default function MerchantOnboardingApplicationsPage() {
+  const isAnalyticsUser = useAuthStore((state) => state.user?.roles.includes('Analytics') ?? false);
   const [applications, setApplications] = useState<OnboardingApplication[]>([]);
   const [selectedApplication, setSelectedApplication] = useState<OnboardingApplication | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -114,7 +116,7 @@ export default function MerchantOnboardingApplicationsPage() {
                     <td className="px-5 py-4"><p>{application.owner_name}</p><p className="text-xs text-text-muted">{application.email}</p></td>
                     <td className="px-5 py-4 text-text-muted">{new Date(application.submitted_at).toLocaleDateString()}</td>
                     <td className="px-5 py-4"><span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium">{statusLabel[application.status] ?? 'Unknown'}</span></td>
-                    <td className="px-5 py-4 text-right"><Link href={`/erp/merchants/onboarding-applications/${application.id}`}><Button size="sm" variant="outline"><Eye className="mr-1.5 h-4 w-4" />Review</Button></Link></td>
+                    <td className="px-5 py-4 text-right"><Link href={`/erp/merchants/onboarding-applications/${application.id}`}><Button size="sm" variant="outline"><Eye className="mr-1.5 h-4 w-4" />{isAnalyticsUser ? 'View' : 'Review'}</Button></Link></td>
                   </tr>
                 ))}
               </tbody>

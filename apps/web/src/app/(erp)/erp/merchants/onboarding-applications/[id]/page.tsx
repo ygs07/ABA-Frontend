@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fetchApi } from '@/lib/api';
+import { useAuthStore } from '@/features/auth/store';
 
 type Change = { previous: unknown; current: unknown };
 type ApplicationHistory = { id: number; edited_by_user_id: number; changes: Record<string, Change>; createdAt: string };
@@ -38,6 +39,7 @@ function displayValue(value: unknown) {
 
 export default function OnboardingApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const isAnalyticsUser = useAuthStore((state) => state.user?.roles.includes('Analytics') ?? false);
   const [application, setApplication] = useState<Application | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -73,7 +75,7 @@ export default function OnboardingApplicationDetailPage() {
 
   if (isLoading || !application) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin text-brand-600" /></div>;
 
-  const canReview = application.status === 1 || application.status === 2;
+  const canReview = !isAnalyticsUser && (application.status === 1 || application.status === 2);
   return <div className="space-y-6">
     <PageHeader title={application.business_name} description={`Onboarding application #${application.id} · ${statuses[application.status] ?? 'Unknown'}`} action={<Link href="/erp/merchants/onboarding-applications"><Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" />Applications</Button></Link>} />
 
