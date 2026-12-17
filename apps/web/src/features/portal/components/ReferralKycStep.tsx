@@ -12,6 +12,7 @@ const identityFieldConfig: Record<string, { label: string; placeholder: string; 
 };
 
 interface ReferralKycStepProps {
+  verifiedNin?: string;
   onContinue: (data: {
     idType: string;
     ninNumber: string;
@@ -23,9 +24,9 @@ interface ReferralKycStepProps {
   onCancel: () => void;
 }
 
-export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) {
+export function ReferralKycStep({ verifiedNin, onContinue, onCancel }: ReferralKycStepProps) {
   const [idType, setIdType] = useState('National Identity Number (NIN)');
-  const [ninNumber, setNinNumber] = useState('');
+  const [ninNumber, setNinNumber] = useState(verifiedNin ?? '');
   const [idUploaded, setIdUploaded] = useState(false);
   const [addressUploaded, setAddressUploaded] = useState(false);
   const [idFileName, setIdFileName] = useState<string | null>(null);
@@ -75,15 +76,15 @@ export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) 
           <UserCheck className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-text">Step 1 of 2: KYC Verification</h3>
+          <h3 className="text-lg font-bold text-text">Step 2 of 3: Supporting documents</h3>
           <p className="text-xs text-text-muted">
-            Provide identity and address details to activate commission earning.
+            Upload the remaining documents needed to activate commission earning.
           </p>
         </div>
       </div>
 
       <div className="space-y-3">
-        <div>
+        {!verifiedNin && <div>
           <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
             Identification Document Type <span className="text-error">*</span>
           </label>
@@ -101,9 +102,9 @@ export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) 
             <option value="Driver's License">Driver&apos;s License</option>
             <option value="International Passport">International Passport</option>
           </select>
-        </div>
+        </div>}
 
-        <div>
+        {!verifiedNin ? <div>
           <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
             {identityField.label} <span className="text-error">*</span>
           </label>
@@ -117,7 +118,7 @@ export function ReferralKycStep({ onContinue, onCancel }: ReferralKycStepProps) 
             className="w-full h-10 px-3 rounded-lg border border-border bg-white text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"
           />
           {error && <p className="text-error text-xs mt-1">{error}</p>}
-        </div>
+        </div> : <div className="rounded-lg border border-success-main/40 bg-success-50 p-3 text-sm text-success-dark"><strong>NIN verified:</strong> •••••••{verifiedNin.slice(-4)}</div>}
 
         {/* Proof of Identity Upload */}
         <input
