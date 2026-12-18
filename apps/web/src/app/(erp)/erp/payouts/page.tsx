@@ -54,8 +54,8 @@ export default function PayoutsPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard title="Pending review" value={isOverviewLoading ? '...' : (overview?.pendingCount ?? 0).toLocaleString()} />
         <KpiCard title="Approved to process" value={isOverviewLoading ? '...' : (overview?.approvedCount ?? 0).toLocaleString()} />
-        <KpiCard title="Currently processing" value={isOverviewLoading ? '...' : (overview?.processingCount ?? 0).toLocaleString()} />
-        <KpiCard title="Paid this month" value={isOverviewLoading ? '...' : <AmountText amountInKobo={(overview?.paidThisMonthAmount ?? 0) * 100} />} />
+        <KpiCard title="Transfer complete" value={isOverviewLoading ? '...' : (overview?.processingCount ?? 0).toLocaleString()} />
+        <KpiCard title="Transferred this month" value={isOverviewLoading ? '...' : <AmountText amountInKobo={(overview?.paidThisMonthAmount ?? 0) * 100} />} />
       </div>
 
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
@@ -72,12 +72,11 @@ export default function PayoutsPage() {
             </select>
             <select value={params.status ?? ''} onChange={(event) => setParams((current) => ({ ...current, page: 1, status: (event.target.value || undefined) as PayoutListParams['status'] }))} className="h-9 rounded-md border border-border bg-surface px-3 text-sm focus:ring-brand-500 focus:border-brand-500">
               <option value="">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="processing">Processing</option>
-              <option value="paid">Paid</option>
-              <option value="failed">Failed</option>
-              <option value="rejected">Rejected</option>
+              <option value="1">Pending</option>
+              <option value="2">Approved</option>
+              <option value="3">Transfer Complete</option>
+              <option value="4">Rejected</option>
+              <option value="5">Failed</option>
             </select>
           </div>
         </div>

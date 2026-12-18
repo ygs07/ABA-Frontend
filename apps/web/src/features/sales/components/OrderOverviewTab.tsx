@@ -35,16 +35,7 @@ export function OrderOverviewTab({ order, hideCustomer = false }: OrderOverviewT
       <div className="bg-surface p-6 rounded-xl border border-border">
         <h3 className="font-medium text-lg mb-4">Delivery Info</h3>
         <dl className="space-y-4 text-sm">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-text-muted text-xs mb-1">Method</dt>
-              <dd className="font-medium">{order.deliveryMethod || 'Not specified'}</dd>
-            </div>
-            <div>
-              <dt className="text-text-muted text-xs mb-1">Expected Date</dt>
-              <dd className="font-medium text-primary">{order.expectedDeliveryDate || 'ASAP'}</dd>
-            </div>
-          </div>
+          <div><dt className="text-text-muted text-xs mb-1">Method</dt><dd className="font-medium">{order.deliveryMethod || 'Not specified'}</dd></div>
           <div>
             <dt className="text-text-muted text-xs mb-1">Address</dt>
             <dd className="font-medium">{order.deliveryAddress || 'Store Pickup'}</dd>

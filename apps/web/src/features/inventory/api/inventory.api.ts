@@ -103,9 +103,11 @@ const MOCK_STOCK_LEVELS: StockLevel[] = [
   }
 ];
 
-export const getStockLevels = async (): Promise<StockLevel[]> => {
+export const getStockLevels = async (filters: { merchantId?: string } = {}): Promise<StockLevel[]> => {
   if (API_MODE !== 'mock') {
-    const response = await fetchApi<PaginatedStockRecords>('/api/v1/stocks/erp?limit=100');
+    const query = new URLSearchParams({ limit: '100' });
+    if (filters.merchantId) query.set('merchantId', filters.merchantId);
+    const response = await fetchApi<PaginatedStockRecords>(`/api/v1/stocks/erp?${query.toString()}`);
     return response.data.map((stockRecord) => {
       const product = stockRecord.productVariant?.product ?? stockRecord.product;
       const productName = product?.name ?? stockRecord.productVariant?.name ?? 'Product';

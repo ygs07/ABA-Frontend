@@ -82,6 +82,12 @@ export default function PayoutDetailPage() {
               </div>
             </div>
           </div>
+          {payout.notes && (
+            <div className="rounded-lg border border-error-muted bg-error-light p-4">
+              <p className="text-sm font-medium text-error">{payout.status === 'Rejected' ? 'Rejection reason' : 'Transfer failure reason'}</p>
+              <p className="mt-1 text-sm text-text">{payout.notes}</p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -96,6 +102,12 @@ export default function PayoutDetailPage() {
                 <p className="text-sm text-text-muted">Account Number</p>
                 <p className="font-mono">{payout.destinationAccount}</p>
               </div>
+              {payout.destinationAccountName && (
+                <div>
+                  <p className="text-sm text-text-muted">Account Name</p>
+                  <p className="font-medium">{payout.destinationAccountName}</p>
+                </div>
+              )}
               <div>
                 <p className="text-sm text-text-muted">Account Name Matching</p>
                 <div className="flex items-center gap-2 text-success-dark">

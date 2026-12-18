@@ -19,11 +19,11 @@ const MOCK_ORDERS: Order[] = [
     channel: 'Admin',
     status: 'Pending',
     paymentStatus: 'Unpaid',
-    fulfilmentStatus: 'Unfulfilled',
     subtotal: 15000000, // 150,000 NGN
     discountTotal: 0,
     taxTotal: 1125000,
     deliveryFee: 500000,
+    transactionFee: 0,
     totalAmount: 16625000,
     amountPaid: 0,
     balanceDue: 16625000,
@@ -40,8 +40,6 @@ const MOCK_ORDERS: Order[] = [
         discount: 0,
         tax: 1125000,
         lineTotal: 16125000,
-        fulfilledQty: 0,
-        returnedQty: 0
       }
     ]
   },
@@ -57,11 +55,11 @@ const MOCK_ORDERS: Order[] = [
     channel: 'POS',
     status: 'Completed',
     paymentStatus: 'Paid',
-    fulfilmentStatus: 'Fulfilled',
     subtotal: 2500000,
     discountTotal: 0,
     taxTotal: 187500,
     deliveryFee: 0,
+    transactionFee: 0,
     totalAmount: 2687500,
     amountPaid: 2687500,
     balanceDue: 0,
@@ -77,8 +75,6 @@ const MOCK_ORDERS: Order[] = [
         discount: 0,
         tax: 187500,
         lineTotal: 2687500,
-        fulfilledQty: 1,
-        returnedQty: 0
       }
     ]
   }
@@ -88,6 +84,7 @@ type BackendOrder = {
   id: number;
   order_number: string;
   total_amount: string | number;
+  delivery_cost?: string | number;
   status: string;
   delivery_method: string;
   createdAt: string;
@@ -95,7 +92,8 @@ type BackendOrder = {
   customer?: { user?: { first_name?: string; last_name?: string; phone?: string } };
   deliveryAddress?: { street?: string; city?: string; state?: string };
   payment_method?: number;
-  payments?: Array<{ status?: string; amount?: string | number }>;
+  fulfilling_merchants?: Array<{ id: number; business_name: string }>;
+  payments?: Array<{ status?: string; amount?: string | number; metadata?: Record<string, unknown> | null }>;
   items: Array<{
     id: number;
     quantity: number;
@@ -119,17 +117,22 @@ function amountInKobo(amount: string | number | undefined): number {
 
 function presentOrder(order: BackendOrder): Order {
   const totalAmount = amountInKobo(order.total_amount);
+  const deliveryFee = amountInKobo(order.delivery_cost);
+  const transactionFee = amountInKobo(
+    order.payments?.find((payment) => payment.metadata?.paystackFee !== undefined)
+      ?.metadata?.paystackFee as string | number | undefined,
+  );
   const amountPaid = order.payments
     ?.filter((payment) => payment.status === 'successful')
     .reduce((total, payment) => total + amountInKobo(payment.amount), 0) ?? 0;
   const firstItem = order.items[0]?.productVariant;
+  const fulfillingMerchants = order.fulfilling_merchants?.length
+    ? order.fulfilling_merchants
+    : firstItem?.merchant
+      ? [{ id: firstItem.merchant.id ?? firstItem.merchant_id ?? 0, business_name: firstItem.merchant.business_name ?? `${brand.name} Merchant` }]
+      : [];
   const customer = order.customer?.user;
   const status = String(order.status).toLowerCase();
-  const fulfilmentStatus = status === 'complete'
-    ? 'Fulfilled'
-    : status === 'cancelled'
-      ? 'Returned'
-      : 'Unfulfilled';
 
   return {
     id: String(order.id),
@@ -138,13 +141,13 @@ function presentOrder(order: BackendOrder): Order {
     updatedAt: order.updatedAt,
     customerName: [customer?.first_name, customer?.last_name].filter(Boolean).join(' ') || 'Customer',
     customerPhone: customer?.phone,
-    merchantId: String(firstItem?.merchant_id ?? ''),
-    merchantName: firstItem?.merchant?.business_name ?? `${brand.name} Merchant`,
+    merchantId: String(fulfillingMerchants[0]?.id ?? firstItem?.merchant_id ?? ''),
+    merchantName: fulfillingMerchants.map((merchant) => merchant.business_name).join(', ') || `${brand.name} Merchant`,
+    merchantNames: fulfillingMerchants.map((merchant) => merchant.business_name),
     channel: 'Web',
     status: toOrderStatus(status),
     paymentStatus: totalAmount === 0 || amountPaid >= totalAmount ? 'Paid' : 'Unpaid',
     paymentMethod: order.payment_method === 2 ? 'Wallet' : 'Card / Bank',
-    fulfilmentStatus,
     lines: order.items.map((item) => ({
       id: String(item.id),
       productId: String(item.productVariant?.product_id ?? ''),
@@ -155,14 +158,13 @@ function presentOrder(order: BackendOrder): Order {
       discount: 0,
       tax: 0,
       lineTotal: amountInKobo(item.total_price),
-      fulfilledQty: fulfilmentStatus === 'Fulfilled' ? item.quantity : 0,
-      returnedQty: fulfilmentStatus === 'Returned' ? item.quantity : 0,
       status: item.status,
     })),
-    subtotal: totalAmount,
+    subtotal: Math.max(0, totalAmount - deliveryFee),
     discountTotal: 0,
     taxTotal: 0,
-    deliveryFee: 0,
+    deliveryFee,
+    transactionFee,
     totalAmount,
     amountPaid,
     balanceDue: Math.max(totalAmount - amountPaid, 0),
@@ -183,13 +185,14 @@ function toOrderStatus(status: string): Order['status'] {
   return 'Pending';
 }
 
-export const getOrders = async (filters: { search?: string; status?: number; startDate?: string; endDate?: string } = {}): Promise<Order[]> => {
+export const getOrders = async (filters: { search?: string; status?: number; startDate?: string; endDate?: string; merchantId?: string } = {}): Promise<Order[]> => {
   if (API_MODE !== 'mock') {
     const query = new URLSearchParams({ limit: '100', orderBy: 'createdAt:DESC' });
     if (filters.search) query.set('search', filters.search);
     if (filters.status) query.set('status', String(filters.status));
     if (filters.startDate) query.set('startDate', filters.startDate);
     if (filters.endDate) query.set('endDate', filters.endDate);
+    if (filters.merchantId) query.set('merchantId', filters.merchantId);
     const response = await fetchApi<{ data: BackendOrder[] }>(`/api/v1/orders?${query.toString()}`);
     return response.data.map(presentOrder);
   }

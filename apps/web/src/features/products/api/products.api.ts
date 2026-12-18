@@ -154,13 +154,23 @@ export function toProduct(product: BackendProduct): Product {
 }
 
 export const getProducts = async (): Promise<{ data: Product[] }> => {
+  return getProductsForMerchant();
+};
+
+export const getProductsForMerchant = async (merchantId?: string): Promise<{ data: Product[] }> => {
   if (API_MODE !== 'mock') {
-    const response = await fetchApi<PaginatedProducts>('/api/v1/products?limit=100&includeVariants=true');
+    const query = new URLSearchParams({ limit: '100', includeVariants: 'true' });
+    if (merchantId) query.set('merchantId', merchantId);
+    const response = await fetchApi<PaginatedProducts>(`/api/v1/products?${query.toString()}`);
     return { data: response.data.map(toProduct) };
   }
 
   await delay(500);
-  return { data: MOCK_PRODUCTS };
+  return {
+    data: merchantId
+      ? MOCK_PRODUCTS.filter((product) => product.merchant?.id === merchantId)
+      : MOCK_PRODUCTS,
+  };
 };
 
 export const getProductBrands = async (): Promise<{ data: ProductBrandOption[] }> => {

@@ -24,6 +24,8 @@ type BackendMerchant = {
   ordersCount?: number;
   rating?: number;
   reviewCount?: number;
+  productCount?: number;
+  sales30Days?: string | number;
   location?: { street_address: string; city: string; state: string; lga?: string | null } | null;
 };
 
@@ -85,10 +87,11 @@ function toMerchant(merchantRecord: BackendMerchant): Merchant {
     creditLimit: 0,
     status: merchantRecord.verified_at ? 'Active' : toMerchantStatus(merchantRecord.status),
     onboardedAt: merchantRecord.createdAt ?? merchantRecord.created_at ?? new Date().toISOString(),
-    salesPeriod: 0,
-    ordersCount: 0,
+    salesPeriod: Math.round(Number(merchantRecord.sales30Days ?? 0) * 100),
+    ordersCount: merchantRecord.ordersCount ?? 0,
     stockValue: 0,
     outstandingBalance: 0,
+    productCount: merchantRecord.productCount ?? 0,
   };
 }
 
@@ -102,7 +105,7 @@ function toMerchantProfile(merchantRecord: BackendMerchant): MerchantProfile {
     reviewCount: merchantRecord.reviewCount ?? 0,
     joinedDate: merchant.onboardedAt,
     isVerified: Boolean(merchantRecord.verified_at),
-    totalProducts: 0,
+    totalProducts: merchantRecord.productCount ?? 0,
     location: merchant.address,
     followerCount: 0,
     onTimeDispatch: 0,

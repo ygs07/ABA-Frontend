@@ -72,9 +72,8 @@ export function PayoutsTable({ params, onPageChange }: Props) {
       cell: (info: any) => {
         const val = info.getValue();
         let variant: 'default' | 'secondary' | 'destructive' | 'outline' = 'outline';
-        if (val === 'Paid') variant = 'default';
+        if (val === 'Transfer Complete') variant = 'default';
         else if (val === 'Pending') variant = 'secondary';
-        else if (val === 'Processing') variant = 'outline';
         else if (val === 'Failed' || val === 'Rejected') variant = 'destructive';
         
         return <Badge variant={variant}>{val}</Badge>;

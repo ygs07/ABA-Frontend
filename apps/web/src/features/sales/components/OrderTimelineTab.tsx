@@ -31,14 +31,14 @@ export function OrderTimelineTab({ order, hideCustomer = false }: OrderTimelineT
     });
   }
 
-  if (order.fulfilmentStatus === 'Fulfilled') {
+  if (order.status === 'Completed') {
     events.unshift({
       id: 3,
-      title: 'Order Fulfilled',
-      description: 'Items were packed and marked as delivered.',
+      title: 'Order Completed',
+      description: 'The order was marked complete.',
       actor: 'Merchant Staff',
       date: new Date(order.updatedAt),
-      type: 'fulfilment'
+      type: 'completion'
     });
   }
 
@@ -53,7 +53,7 @@ export function OrderTimelineTab({ order, hideCustomer = false }: OrderTimelineT
               <div className={`absolute w-3 h-3 rounded-full border-2 border-surface -left-[7px] top-1.5 ${
                 event.type === 'creation' ? 'bg-primary' : 
                 event.type === 'payment' ? 'bg-success' : 
-                event.type === 'fulfilment' ? 'bg-info' : 'bg-surface-2'
+                event.type === 'completion' ? 'bg-info' : 'bg-surface-2'
               }`} />
               
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-1">

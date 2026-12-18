@@ -1,7 +1,7 @@
 import { fetchApi } from '@/lib/api';
 import { PayoutBatch, PayoutRequest, PayoutSettings } from './types';
 
-type BackendPayout = { id: number; payout_number: string; user_id: number; source: 'commission' | 'wallet' | 'merchant_settlement' | 'other'; amount: string; fee_amount: string; net_amount: string; status: 'pending' | 'approved' | 'processing' | 'paid' | 'failed' | 'rejected' | 'cancelled' | 'on_hold'; batch_id: number | null; requestedAt: string; metadata: { bankName?: string; accountNumber?: string; accountName?: string } | null; payee?: { id: number; name: string; email: string } | null; rejection_reason: string | null; failure_reason: string | null; };
+type BackendPayout = { id: number; payout_number: string; user_id: number; source: 'commission' | 'wallet' | 'merchant_settlement' | 'other'; amount: string; fee_amount: string; net_amount: string; status: 1 | 2 | 3 | 4 | 5; batch_id: number | null; requestedAt: string; metadata: { bankName?: string; accountNumber?: string; accountName?: string } | null; settlementBankAccount?: { bank_name: string; account_number: string; account_name: string } | null; payee?: { id: number; name: string; email: string } | null; rejection_reason: string | null; failure_reason: string | null; };
 type BackendBatch = { id: number; batch_number: string; createdAt: string; total_amount: string; request_count: number; status: 'draft' | 'approved' | 'processing' | 'completed' | 'partially_failed'; };
 type BackendSettings = { minimum_amount: string; daily_limit: string; fee_amount: string; merchant_platform_commission_rate: string; auto_approve_below: string | null; schedule: string; required_kyc_level: number; holding_period_days: number; enforce_name_matching: boolean; };
 type BackendPayoutOverview = { pendingCount: number; approvedCount: number; processingCount: number; readyToPayAmount: number; paidThisMonthAmount: number; };
@@ -24,10 +24,14 @@ export type PayoutPagination = {
 
 const nairaToKobo = (value: string | number | null | undefined) => Math.round(Number(value ?? 0) * 100);
 const titleCase = (value: string) => value.split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+const payoutStatusLabel: Record<BackendPayout['status'], PayoutRequest['status']> = {
+  1: 'Pending', 2: 'Approved', 3: 'Transfer Complete', 4: 'Rejected', 5: 'Failed',
+};
 
 function toPayout(payout: BackendPayout): PayoutRequest {
   const source = payout.source === 'merchant_settlement' ? 'Merchant Settlement' : titleCase(payout.source) as PayoutRequest['source'];
-  return { id: String(payout.id), payoutNumber: payout.payout_number, requestedDate: payout.requestedAt, payeeName: payout.payee?.name || payout.metadata?.accountName || `User #${payout.user_id}`, payeeType: payout.source === 'merchant_settlement' ? 'Merchant' : 'Customer', source, amount: nairaToKobo(payout.amount), fee: nairaToKobo(payout.fee_amount), netAmount: nairaToKobo(payout.net_amount), destinationBank: payout.metadata?.bankName || '—', destinationAccount: payout.metadata?.accountNumber || '—', status: titleCase(payout.status) as PayoutRequest['status'], batchId: payout.batch_id ? String(payout.batch_id) : undefined, notes: payout.rejection_reason || payout.failure_reason || undefined };
+  const destination = payout.settlementBankAccount;
+  return { id: String(payout.id), payoutNumber: payout.payout_number, requestedDate: payout.requestedAt, payeeName: payout.payee?.name || destination?.account_name || payout.metadata?.accountName || `User #${payout.user_id}`, payeeType: payout.source === 'merchant_settlement' ? 'Merchant' : 'Customer', source, amount: nairaToKobo(payout.amount), fee: nairaToKobo(payout.fee_amount), netAmount: nairaToKobo(payout.net_amount), destinationBank: destination?.bank_name || payout.metadata?.bankName || '—', destinationAccount: destination?.account_number || payout.metadata?.accountNumber || '—', destinationAccountName: destination?.account_name || payout.metadata?.accountName, status: payoutStatusLabel[payout.status], batchId: payout.batch_id ? String(payout.batch_id) : undefined, notes: payout.rejection_reason || payout.failure_reason || undefined };
 }
 
 function toSettings(settings: BackendSettings): PayoutSettings {

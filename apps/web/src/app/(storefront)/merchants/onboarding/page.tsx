@@ -121,6 +121,7 @@ function MerchantOnboardingContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [businessLookupResolved, setBusinessLookupResolved] = useState(isEditingApplication);
   const [credentials, setCredentials] = useState<OnboardingSubmissionResponse['credentials']>();
 
   const [cacUploaded, setCacUploaded] = useState(false);
@@ -270,6 +271,10 @@ function MerchantOnboardingContent() {
   };
 
   const handleNext = async () => {
+    if (currentStep === 0 && !businessLookupResolved) {
+      setSubmissionError('Look up the CAC RC / Business Number first. If no record is found, you can continue with manual entry.');
+      return;
+    }
     let fields: (keyof MerchantOnboardingData)[] = [];
     if (currentStep === 0) fields = ['businessName', 'businessType', 'rcNumber', 'cacDocumentName'];
     if (currentStep === 1) fields = ['ownerName', 'contactPhoneNumber', 'whatsappPhoneNumber', 'email', 'idType', 'idNumber', 'idDocumentName'];
@@ -353,6 +358,9 @@ function MerchantOnboardingContent() {
               <OnboardingStepBusiness
                 form={form}
                 cacUploaded={cacUploaded}
+                onLookupResolved={() => { setBusinessLookupResolved(true); setSubmissionError(null); }}
+                onLookupRequired={() => setBusinessLookupResolved(false)}
+                showManualInitially={isEditingApplication}
                 onUploadCac={(file) => { setCacDocument(file); setCacUploaded(true); }}
                 onRemoveCac={() => { setCacDocument(null); setCacUploaded(false); }}
               />
