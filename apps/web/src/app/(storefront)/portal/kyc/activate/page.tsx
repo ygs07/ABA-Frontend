@@ -110,7 +110,11 @@ export default function ActivateEarningsPage() {
 
   return (
     <Suspense fallback={<div className="mx-auto max-w-2xl space-y-6 py-2"><div className="h-4 w-32 rounded bg-surface-2" />
-    <div className="mx-auto max-w-2xl space-y-6 py-2">
+ 
+      <div className="h-8 w-full rounded bg-surface-2" /><div className="h-4 w-full rounded bg-surface-2" /><div className="h-4 w-full rounded bg-surface-2" /><div className="h-10 w-full rounded bg-surface-2" /></div>}>
+
+
+   <div className="mx-auto max-w-2xl space-y-6 py-2">
       <Link href="/portal/kyc" className="inline-flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text"><ArrowLeft className="h-4 w-4" />Back to KYC</Link>
       <div>
         <p className="text-sm font-semibold text-brand-600">Referral programme</p>
@@ -141,7 +145,7 @@ export default function ActivateEarningsPage() {
         </DialogContent>
       </Dialog>
       </div>
-      <div className="h-8 w-full rounded bg-surface-2" /><div className="h-4 w-full rounded bg-surface-2" /><div className="h-4 w-full rounded bg-surface-2" /><div className="h-10 w-full rounded bg-surface-2" /></div>}>
+
       </Suspense>
   );
 }
