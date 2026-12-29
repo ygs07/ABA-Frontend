@@ -8,12 +8,16 @@ interface ProductImagesSectionProps {
   images?: string[];
   onChange: (images: string[]) => void;
   disabled?: boolean;
+  existingImages?: string[];
+  optional?: boolean;
 }
 
 export function ProductImagesSection({
   images = [],
   onChange,
   disabled = false,
+  existingImages = [],
+  optional = false,
 }: ProductImagesSectionProps) {
   return (
     <div className="bg-surface rounded-xl border border-border overflow-hidden">
@@ -31,9 +35,18 @@ export function ProductImagesSection({
       </div>
 
       <div className="p-6 space-y-4">
+        {existingImages.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {existingImages.map((url, index) => (
+              <img key={url} src={url} alt={`Current product photo ${index + 1}`} className="size-20 rounded-md border border-border object-contain" />
+            ))}
+          </div>
+        )}
         <ImageUploadField
           label="Gallery Images"
-            description="Drag & drop or click to upload PNG or JPEG images. At least one is required; all images together must not exceed 12MB."
+          description={optional
+            ? 'Add PNG or JPEG photos to the existing gallery. New uploads must total 12 MB or less.'
+            : 'Drag & drop or click to add PNG or JPEG photos. Add at least one photo, up to 12 MB total.'}
           values={images}
           onChange={onChange}
           maxFiles={8}

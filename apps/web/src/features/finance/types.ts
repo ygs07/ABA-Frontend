@@ -56,6 +56,62 @@ export interface FinanceKPIs {
   commissionsPayable: number;
 }
 
+export interface LedgerAccountSummary {
+  id: number;
+  code: string;
+  name: string;
+  type: 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
+  normalBalance: 'debit' | 'credit';
+  balanceInKobo: number;
+  isActive: boolean;
+  isSystem: boolean;
+}
+
+export interface LedgerJournalLine {
+  id: number;
+  entryType: 'debit' | 'credit';
+  amountInKobo: number;
+  currency: string;
+  account: { id: number; code: string; name: string };
+}
+
+export interface LedgerJournal {
+  id: number;
+  reference: string;
+  transactionType: string;
+  sourceType: string;
+  sourceId: number;
+  status: string;
+  description: string | null;
+  createdAt: string;
+  totalInKobo: number;
+  entries: LedgerJournalLine[];
+}
+
+export interface LiveFinanceOverview {
+  paystackClearingInKobo: number;
+  customerWalletLiabilityInKobo: number;
+  merchantSettlementPayableInKobo: number;
+  merchantSalesClearingInKobo: number;
+  shareholderCommissionPayableInKobo: number;
+  userCommissionPayableInKobo: number;
+  platformRevenueInKobo: number;
+  postedJournalCount: number;
+}
+
+export interface CashTransaction {
+  id: number;
+  date: string;
+  reference: string;
+  description: string | null;
+  sourceType: string;
+  sourceId: number;
+  account: { code: string; name: string };
+  direction: 'inflow' | 'outflow';
+  amountInKobo: number;
+  currency: string;
+}
+
 export interface Expense {
   id: string;
   expenseNumber: string;

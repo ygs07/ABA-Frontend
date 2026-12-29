@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { UseFormRegister, Control, useFieldArray } from 'react-hook-form';
+import { UseFormRegister, Control, useFieldArray, useWatch } from 'react-hook-form';
 import { CreateProductInput } from '../schemas';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ interface ProductVariantsSectionProps {
   sellingPrice: number;
   register: UseFormRegister<CreateProductInput>;
   control: Control<CreateProductInput>;
+  editing?: boolean;
 }
 
 export function ProductVariantsSection({
@@ -23,13 +24,15 @@ export function ProductVariantsSection({
   sellingPrice,
   register,
   control,
+  editing = false,
 }: ProductVariantsSectionProps) {
   const { fields: variants, append: appendVariant, remove: removeVariant } = useFieldArray({
     control,
     name: 'variants',
   });
+  const currentVariants = useWatch({ control, name: 'variants' });
 
-  if (type === 'Service' || type === 'Raw material') return null;
+  if (!editing && (type === 'Service' || type === 'Raw material')) return null;
 
   return (
     <div className="bg-surface rounded-xl border border-border overflow-hidden">
@@ -39,6 +42,7 @@ export function ProductVariantsSection({
           <input
             type="checkbox"
             {...register('hasVariants')}
+            disabled={currentVariants?.some((variant) => Boolean(variant.variantId))}
             className="rounded border-border text-primary focus:ring-primary"
           />
           <span className="text-sm font-medium">Product has variants</span>
@@ -73,17 +77,29 @@ export function ProductVariantsSection({
                     <label className="text-xs font-medium">Colour <span className="font-normal text-text-muted">(optional)</span></label>
                     <select {...register(`variants.${index}.color`)} className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm">
                       <option value="">Select colour</option>
+                      {field.color && !VARIANT_COLOURS.some((colour) => colour === field.color) && (
+                        <option value={field.color}>{field.color}</option>
+                      )}
                       {VARIANT_COLOURS.map((colour) => <option key={colour} value={colour}>{colour}</option>)}
                     </select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
+                  <label className="space-y-2 text-xs font-medium">
+                    <span>SKU</span>
+                    <Input {...register(`variants.${index}.sku`)} placeholder="Generated when blank" />
+                  </label>
+                  <label className="space-y-2 text-xs font-medium">
+                    <span>Barcode (optional)</span>
+                    <Input {...register(`variants.${index}.barcode`)} />
+                  </label>
                   <div className="space-y-2">
                     <label className="text-xs font-medium">Variant Cost</label>
                     <Input
                       type="number"
                       {...register(`variants.${index}.cost`)}
-                      defaultValue={cost}
+                      min={0}
+                      step="0.01"
                     />
                   </div>
                   <div className="space-y-2">
@@ -91,19 +107,24 @@ export function ProductVariantsSection({
                     <Input
                       type="number"
                       {...register(`variants.${index}.price`)}
-                      defaultValue={sellingPrice}
+                      min={0}
+                      step="0.01"
                     />
                   </div>
                 </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" {...register(`variants.${index}.isActive`)} />
+                  Active
+                </label>
               </div>
-              <Button
+              {!currentVariants?.[index]?.variantId && <Button
                 type="button"
                 variant="ghost"
                 onClick={() => removeVariant(index)}
                 className="text-error mt-6"
               >
                 Remove
-              </Button>
+              </Button>}
             </div>
           ))}
 

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 export const productVariantSchema = z.object({
+  variantId: z.string().optional(),
+  sku: z.string().trim().optional(),
   name: z.string().min(1, 'Variant name required'),
   sizeUnit: z.string().trim().max(20).optional(),
   size: z.string().trim().max(50).optional(),

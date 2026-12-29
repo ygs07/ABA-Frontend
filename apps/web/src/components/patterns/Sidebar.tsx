@@ -199,15 +199,8 @@ const NAV_STRUCTURE: NavGroup[] = [
         children: [
           { name: 'Overview', href: '/erp/finance', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Transactions', href: '/erp/finance/transactions', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Accounts Receivable', href: '/erp/finance/receivables', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Accounts Payable', href: '/erp/finance/payables', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Expenses', href: '/erp/finance/expenses', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'General Ledger', href: '/erp/finance/gl', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Chart of Accounts', href: '/erp/finance/chart-of-accounts', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Financial Periods', href: '/erp/finance/periods', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Reconciliation', href: '/erp/finance/reconciliation', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Reports', href: '/erp/finance/reports', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Settings', href: '/erp/finance/settings', allowedRoles: ['Super Admin', 'Admin'] }
         ]
       }
     ]
