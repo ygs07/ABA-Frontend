@@ -38,7 +38,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* POS Main Content Area */}
+      {/* POS Main Content */}
       <main className="flex-1 overflow-hidden flex flex-col relative">
         {children}
       </main>
