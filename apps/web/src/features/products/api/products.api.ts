@@ -35,6 +35,8 @@ type BackendProduct = {
   reorder_quantity?: number;
   is_active: boolean;
   category_id?: number | string | null;
+  listing_status?: Product['listingStatus'];
+  listing_rejection_reason?: string | null;
   subcategory_id?: number | string | null;
   brand_id?: number | null;
   category?: { id: number; name: string; slug?: string } | null;
@@ -130,6 +132,8 @@ export function toProduct(product: BackendProduct): Product {
     condition: product.condition === 2 ? 2 : 1,
     unitOfMeasure: product.base_unit_of_measurement ?? 'unit',
     status: product.is_active ? 'Active' : 'Draft',
+    listingStatus: product.listing_status,
+    listingRejectionReason: product.listing_rejection_reason,
     images: (product.images ?? []).map((image) =>
       typeof image === 'string' ? image : image.url,
     ),
@@ -163,10 +167,11 @@ export const getProducts = async (): Promise<{ data: Product[] }> => {
   return getProductsForMerchant();
 };
 
-export const getProductsForMerchant = async (merchantId?: string): Promise<{ data: Product[] }> => {
+export const getProductsForMerchant = async (merchantId?: string, listingStatus?: Product['listingStatus']): Promise<{ data: Product[] }> => {
   if (API_MODE !== 'mock') {
     const query = new URLSearchParams({ limit: '100', includeVariants: 'true' });
     if (merchantId) query.set('merchantId', merchantId);
+    if (listingStatus) query.set('listingStatus', listingStatus);
     const response = await fetchApi<PaginatedProducts>(`/api/v1/products?${query.toString()}`);
     return { data: response.data.map(toProduct) };
   }
@@ -178,6 +183,18 @@ export const getProductsForMerchant = async (merchantId?: string): Promise<{ dat
       : MOCK_PRODUCTS,
   };
 };
+
+export function reviewProductListing(id: string, decision: 'approved' | 'rejected', reason?: string) {
+  return fetchApi<{ listingStatus: Product['listingStatus'] }>(`/api/v1/products/${encodeURIComponent(id)}/listing-review`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, reason }),
+  });
+}
+
+export function resubmitProductListing(id: string) {
+  return fetchApi<{ listingStatus: Product['listingStatus'] }>(`/api/v1/products/${encodeURIComponent(id)}/listing-resubmit`, { method: 'PATCH' });
+}
 
 export const getProductBrands = async (): Promise<{ data: ProductBrandOption[] }> => {
   if (API_MODE !== 'mock') {

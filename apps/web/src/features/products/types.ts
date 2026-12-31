@@ -71,6 +71,8 @@ export interface Product {
   categoryName: string;
   subcategoryId?: string;
   brandId?: string;
+  listingStatus?: 'pending' | 'approved' | 'rejected';
+  listingRejectionReason?: string | null;
   subcategoryName?: string;
   brand?: string;
   description?: string;

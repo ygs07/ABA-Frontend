@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { KpiCard } from '@/components/patterns/KpiCard';
 import { AmountText } from '@/components/patterns/AmountText';
-import { getProductOverview, getProducts, ProductOverview } from '@/features/products/api/products.api';
+import { getProductOverview, getProductsForMerchant, ProductOverview, reviewProductListing, resubmitProductListing } from '@/features/products/api/products.api';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Product } from '@/features/products/types';
 import { toast } from 'sonner';
 import { downloadCsv } from '@/lib/csv';
@@ -19,6 +20,11 @@ export default function ProductsListPage() {
   const [overview, setOverview] = useState<ProductOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [listingStatus, setListingStatus] = useState<NonNullable<Product['listingStatus']> | ''>('');
+  const [review, setReview] = useState<{ product: Product; decision: 'approved' | 'rejected' } | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const activeRole = useAuthStore((state) => state.activeRole);
   const isReadOnlyAdministrator = useAuthStore((state) =>
     state.user?.roles.includes('Read Only Administrator') ?? false,
   );
@@ -27,7 +33,7 @@ export default function ProductsListPage() {
     setIsLoading(true);
     try {
       const [productsResponse, overviewResponse] = await Promise.all([
-        getProducts(),
+        getProductsForMerchant(undefined, listingStatus || undefined),
         getProductOverview(),
       ]);
       setProducts(productsResponse.data);
@@ -41,7 +47,22 @@ export default function ProductsListPage() {
 
   useEffect(() => {
     fetchProducts();
-  }, []);
+  }, [listingStatus]);
+
+  const submitListingAction = async (product: Product, decision?: 'approved' | 'rejected') => {
+    setBusy(true);
+    try {
+      if (decision) await reviewProductListing(product.id, decision, reason);
+      else await resubmitProductListing(product.id);
+      setReview(null);
+      toast.success(decision ? `Listing ${decision}` : 'Listing submitted for review');
+      await fetchProducts();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the listing');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const filteredProducts = products.filter(p => 
     p.name.toLowerCase().includes(search.toLowerCase()) || 
@@ -49,6 +70,30 @@ export default function ProductsListPage() {
   );
 
   const columns = [
+    {
+      id: 'listingReview',
+      header: 'Listing review',
+      cell: ({ row }: { row: { original: Product } }) => {
+        const product = row.original;
+        const status = product.listingStatus;
+        return (
+          <div className="space-y-2">
+            <p>{status === 'pending' ? 'Pending review' : status === 'rejected' ? 'Rejected' : status === 'approved' ? 'Approved' : '—'}</p>
+            {status === 'rejected' && product.listingRejectionReason && <p className="max-w-xs text-xs text-text-muted">{product.listingRejectionReason}</p>}
+            {status === 'pending' && !isReadOnlyAdministrator && (activeRole === 'Admin' || activeRole === 'Super Admin') && (
+              <div className="flex gap-2">
+                {(['approved', 'rejected'] as const).map((decision) => (
+                  <Button key={decision} size="sm" variant="outline" disabled={busy} onClick={() => { setReason(''); setReview({ product, decision }); }}>
+                    {decision === 'approved' ? 'Approve' : 'Reject'}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {status === 'rejected' && activeRole === 'Merchant' && <Button size="sm" variant="outline" disabled={busy} onClick={() => void submitListingAction(product)}>Resubmit</Button>}
+          </div>
+        );
+      },
+    },
     { 
       accessorKey: 'product', 
       header: 'Product',
@@ -220,7 +265,12 @@ export default function ProductsListPage() {
           />
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
-          <Button variant="outline" className="flex-1 sm:flex-none">Filters</Button>
+          <select aria-label="Listing review status" value={listingStatus} onChange={(event) => setListingStatus(event.target.value as typeof listingStatus)} className="rounded-md border border-border bg-surface px-3 text-sm">
+            <option value="">All listings</option>
+            <option value="pending">Pending review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
           <Button variant="outline" className="flex-1 sm:flex-none" onClick={exportProducts}>Export CSV</Button>
         </div>
       </div>
@@ -233,6 +283,21 @@ export default function ProductsListPage() {
           emptyMessage="No products found."
         />
       </div>
+      <Dialog open={Boolean(review)} onOpenChange={(open) => { if (!open && !busy) setReview(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{review?.decision === 'approved' ? 'Approve listing' : 'Reject listing'}</DialogTitle>
+            <DialogDescription>{review?.product.name}</DialogDescription>
+          </DialogHeader>
+          {review?.decision === 'rejected' && <textarea aria-label="Rejection reason" placeholder="Explain what the merchant should change" value={reason} maxLength={2000} onChange={(event) => setReason(event.target.value)} className="min-h-24 rounded-md border border-border p-3" />}
+          <DialogFooter>
+            <Button variant="outline" disabled={busy} onClick={() => setReview(null)}>Cancel</Button>
+            <Button disabled={busy || !review || (review.decision === 'rejected' && !reason.trim())} onClick={() => { if (review) void submitListingAction(review.product, review.decision); }}>
+              {review?.decision === 'approved' ? 'Approve listing' : 'Reject listing'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function ProductForm({ product }: { product?: import('../types').Product 
     defaultValues: {
       type: 'Finished good',
       condition: 1,
-      status: 'Draft',
+      status: activeRole === 'Merchant' ? 'Active' : 'Draft',
       cost: 0,
       sellingPrice: 0,
       images: [],
