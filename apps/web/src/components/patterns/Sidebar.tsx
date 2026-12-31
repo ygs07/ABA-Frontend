@@ -76,8 +76,8 @@ const NAV_STRUCTURE: NavGroup[] = [
           { name: 'Records', href: '/erp/referrals/records', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Network', href: '/erp/referrals/network', allowedRoles: ['Super Admin', 'Admin'] },
           { name: 'Codes & Links', href: '/erp/referrals/codes', allowedRoles: ['Super Admin', 'Admin', 'Merchant'] },
-          { name: 'Suspicious Queue', href: '/erp/referrals/flags', allowedRoles: ['Super Admin', 'Admin'] },
-          { name: 'Settings', href: '/erp/referrals/settings', allowedRoles: ['Super Admin', 'Admin'] }
+          // { name: 'Suspicious Queue', href: '/erp/referrals/flags', allowedRoles: ['Super Admin', 'Admin'] },
+          // { name: 'Settings', href: '/erp/referrals/settings', allowedRoles: ['Super Admin', 'Admin'] }
         ]
       },
       // { name: 'Merchant POS', href: '/pos', icon: MonitorSmartphone, external: true, allowedRoles: ['Super Admin', 'Admin', 'Merchant'] }
