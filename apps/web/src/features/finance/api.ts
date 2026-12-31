@@ -1,4 +1,5 @@
-import { Account, FinanceKPIs, JournalEntry, FinancialPeriod, Expense, Receivable, Payable, CommissionLedgerEntry } from './types';
+import { fetchApi } from '@/lib/api';
+import { Account, JournalEntry, FinancialPeriod, Expense, Receivable, Payable, CommissionLedgerEntry, LedgerAccountSummary, LedgerJournal, LiveFinanceOverview, CashTransaction } from './types';
 import { mockAccounts, mockJournals, mockPeriods, mockExpenses, mockReceivables, mockPayables, mockCommissionLedger } from './mocks';
 
 let accounts = [...mockAccounts];
@@ -8,13 +9,15 @@ let periods = [...mockPeriods];
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 export async function getChartOfAccounts(): Promise<{ data: Account[] }> {
-  await delay(300);
-  return { data: accounts };
+  return fetchApi<{ data: LedgerAccountSummary[] }>('/api/v1/finance/accounts') as unknown as Promise<{ data: Account[] }>;
 }
 
 export async function getGeneralLedger(): Promise<{ data: JournalEntry[] }> {
-  await delay(300);
-  return { data: journals };
+  return fetchApi<{ data: LedgerJournal[] }>('/api/v1/finance/journals') as unknown as Promise<{ data: JournalEntry[] }>;
+}
+
+export async function getLedgerJournal(id: string | number): Promise<LedgerJournal | null> {
+  return fetchApi<LedgerJournal | null>(`/api/v1/finance/journals/${id}`);
 }
 
 export async function getCommissionLedger(): Promise<{ data: CommissionLedgerEntry[] }> {
@@ -27,19 +30,12 @@ export async function getFinancialPeriods(): Promise<{ data: FinancialPeriod[] }
   return { data: periods };
 }
 
-export async function getFinanceKPIs(): Promise<FinanceKPIs> {
-  await delay(300);
-  return {
-    revenue: 2500000000,
-    cogs: 1100000000,
-    grossProfit: 1400000000,
-    operatingExpenses: 450000000,
-    netProfit: 950000000,
-    cashAndBank: 1250000000,
-    receivables: 450000000,
-    payables: 320000000,
-    commissionsPayable: 82000000
-  };
+export async function getFinanceKPIs(): Promise<LiveFinanceOverview> {
+  return fetchApi<LiveFinanceOverview>('/api/v1/finance/overview');
+}
+
+export async function getCashTransactions(): Promise<{ data: CashTransaction[] }> {
+  return fetchApi<{ data: CashTransaction[] }>('/api/v1/finance/cash-transactions');
 }
 
 export async function getExpenses(): Promise<{ data: Expense[] }> {

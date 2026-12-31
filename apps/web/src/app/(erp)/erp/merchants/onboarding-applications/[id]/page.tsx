@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, FileText, History, Loader2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/patterns/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fetchApi } from '@/lib/api';
+import { useAuthStore } from '@/features/auth/store';
 
 type Change = { previous: unknown; current: unknown };
 type ApplicationHistory = { id: number; edited_by_user_id: number; changes: Record<string, Change>; createdAt: string };
@@ -38,6 +39,8 @@ function displayValue(value: unknown) {
 
 export default function OnboardingApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const isAnalyticsUser = useAuthStore((state) => state.user?.roles.includes('Analytics') ?? false);
   const [application, setApplication] = useState<Application | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -46,13 +49,20 @@ export default function OnboardingApplicationDetailPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
 
   const load = useCallback(async () => {
+    if (isAnalyticsUser) return;
     setIsLoading(true);
     try { setApplication(await fetchApi<Application>(`/api/v1/merchant-onboarding/applications/${id}`)); }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to load application.'); }
     finally { setIsLoading(false); }
-  }, [id]);
+  }, [id, isAnalyticsUser]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (isAnalyticsUser) {
+      router.replace('/erp/merchants/onboarding-applications');
+      return;
+    }
+    void load();
+  }, [isAnalyticsUser, load, router]);
 
   const review = async (status: 3 | 4) => {
     if (status === 4 && !rejectionReason.trim()) { toast.error('Provide a rejection reason.'); return; }
@@ -73,7 +83,7 @@ export default function OnboardingApplicationDetailPage() {
 
   if (isLoading || !application) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin text-brand-600" /></div>;
 
-  const canReview = application.status === 1 || application.status === 2;
+  const canReview = !isAnalyticsUser && (application.status === 1 || application.status === 2);
   return <div className="space-y-6">
     <PageHeader title={application.business_name} description={`Onboarding application #${application.id} · ${statuses[application.status] ?? 'Unknown'}`} action={<Link href="/erp/merchants/onboarding-applications"><Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" />Applications</Button></Link>} />
 

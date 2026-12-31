@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, Coins, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useReferralActivationStore } from '../referralActivationStore';
-import { ReferralActivationModal } from './ReferralActivationModal';
 import { getOwnKycProfile, getShoppingCreditStatus } from '../api';
 
 export function ReferralActivationCard({ referralCode: providedReferralCode }: { referralCode?: string }) {
-  const [modalOpen, setModalOpen] = useState(false);
   const [isKycApproved, setIsKycApproved] = useState(false);
   const [kycStatus, setKycStatus] = useState<number | null>(null);
   const [isActivationPaid, setIsActivationPaid] = useState(false);
@@ -102,23 +101,18 @@ export function ReferralActivationCard({ referralCode: providedReferralCode }: {
           </p>
         </div>
 
-        {!isKycUnderReview && !isKycRejected && <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <Button
-            onClick={() => setModalOpen(true)}
+        {!isKycUnderReview && <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <Button asChild
             className="font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm flex items-center justify-center gap-2 rounded-xl h-11 px-6"
           >
-            <Sparkles className="w-4 h-4" />
-            Activate Earning (KYC & ₦5,000 Fee)
-            <ArrowRight className="w-4 h-4" />
+            <Link href={isKycApproved ? '/portal/kyc/activate?step=payment' : '/portal/kyc/activate'}>
+              <Sparkles className="w-4 h-4" />
+              {isKycRejected ? 'Update and resubmit KYC' : 'Activate earnings'}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </Button>
         </div>}
       </div>
-
-      <ReferralActivationModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        kycApproved={isKycApproved}
-      />
     </>
   );
 }

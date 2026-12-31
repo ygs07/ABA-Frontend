@@ -27,7 +27,7 @@ export const mockPayouts: PayoutRequest[] = [
     netAmount: 48500000,
     destinationBank: 'Zenith Bank',
     destinationAccount: '0987654321',
-    status: 'Processing',
+    status: 'Transfer Complete',
     batchId: 'bat-1'
   },
   {
@@ -42,7 +42,7 @@ export const mockPayouts: PayoutRequest[] = [
     netAmount: 495000,
     destinationBank: 'FirstBank',
     destinationAccount: '1122334455',
-    status: 'Paid',
+    status: 'Transfer Complete',
     approvedBy: 'Admin'
   }
 ];

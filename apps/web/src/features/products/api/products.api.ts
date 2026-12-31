@@ -1,4 +1,5 @@
 import { API_MODE, fetchApi } from '@/lib/api';
+import { toast } from 'sonner';
 import { mockShopProducts } from '@/features/shop/mocks';
 import { CreateProductInput } from '../schemas';
 import { Product, ProductVariant } from '../types';
@@ -28,13 +29,14 @@ type BackendProduct = {
   base_cost_price?: string | number | null;
   base_selling_price?: string | number | null;
   base_unit_of_measurement?: string | null;
-  type?: Product['type'] | null;
+  type?: Product['type'] | number | null;
   condition?: number | null;
   reorder_level?: number;
   reorder_quantity?: number;
   is_active: boolean;
   category_id?: number | string | null;
   subcategory_id?: number | string | null;
+  brand_id?: number | null;
   category?: { id: number; name: string; slug?: string } | null;
   subcategory?: { id: number; name: string; slug?: string } | null;
   merchant?: { id: number; business_name: string } | null;
@@ -108,7 +110,9 @@ export function toProduct(product: BackendProduct): Product {
     name: product.name,
     // The backend catalog does not yet persist a base-product SKU or price.
     sku: product.slug.toUpperCase(),
-    type: product.type ?? 'Finished good',
+    type: typeof product.type === 'number'
+      ? (['Finished good', 'Raw material', 'Service', 'Bundle'] as const)[product.type - 1] ?? 'Finished good'
+      : product.type ?? 'Finished good',
     categoryName: product.category?.name ?? 'Uncategorized',
     category: resolvedCategoryId != null
       ? {
@@ -119,6 +123,8 @@ export function toProduct(product: BackendProduct): Product {
       : undefined,
     subcategoryId: resolvedSubcategoryId != null ? String(resolvedSubcategoryId) : undefined,
     subcategoryName: product.subcategory?.name,
+    brandId: product.brand_id != null ? String(product.brand_id)
+      : typeof product.brand === 'object' && product.brand ? String(product.brand.id) : undefined,
     brand: typeof product.brand === 'string' ? product.brand : product.brand?.name,
     description: product.description ?? undefined,
     condition: product.condition === 2 ? 2 : 1,
@@ -154,13 +160,23 @@ export function toProduct(product: BackendProduct): Product {
 }
 
 export const getProducts = async (): Promise<{ data: Product[] }> => {
+  return getProductsForMerchant();
+};
+
+export const getProductsForMerchant = async (merchantId?: string): Promise<{ data: Product[] }> => {
   if (API_MODE !== 'mock') {
-    const response = await fetchApi<PaginatedProducts>('/api/v1/products?limit=100&includeVariants=true');
+    const query = new URLSearchParams({ limit: '100', includeVariants: 'true' });
+    if (merchantId) query.set('merchantId', merchantId);
+    const response = await fetchApi<PaginatedProducts>(`/api/v1/products?${query.toString()}`);
     return { data: response.data.map(toProduct) };
   }
 
   await delay(500);
-  return { data: MOCK_PRODUCTS };
+  return {
+    data: merchantId
+      ? MOCK_PRODUCTS.filter((product) => product.merchant?.id === merchantId)
+      : MOCK_PRODUCTS,
+  };
 };
 
 export const getProductBrands = async (): Promise<{ data: ProductBrandOption[] }> => {
@@ -208,6 +224,9 @@ export const duplicateProduct = async (id: string): Promise<Product> => {
 };
 
 export type UpdateProductInput = {
+  categoryId?: number;
+  subcategoryId?: number | null;
+  brandId?: number | null;
   name: string;
   description?: string;
   condition: 1 | 2;
@@ -220,19 +239,19 @@ export type UpdateProductInput = {
   isActive: boolean;
 };
 
-export const updateProduct = async (id: string, input: UpdateProductInput): Promise<Product> => {
+export const updateProduct = async (id: string, input: UpdateProductInput, images: Blob[] = []): Promise<Product> => {
   const productTypeMap: Record<Product['type'], number> = {
     'Finished good': 1,
     'Raw material': 2,
     Service: 3,
     Bundle: 4,
   };
-  const product = await fetchApi<BackendProduct>(`/api/v1/products/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const fields = {
       name: input.name,
-      description: input.description || undefined,
+      description: input.description,
+      categoryId: input.categoryId,
+      subcategoryId: input.subcategoryId,
+      brandId: input.brandId,
       condition: input.condition,
       baseCostPrice: String(input.baseCostPrice),
       baseSellingPrice: String(input.baseSellingPrice),
@@ -241,7 +260,20 @@ export const updateProduct = async (id: string, input: UpdateProductInput): Prom
       reorderLevel: input.reorderLevel,
       reorderQuantity: input.reorderQuantity,
       isActive: input.isActive,
-    }),
+  };
+  let body: FormData | string = JSON.stringify(fields);
+  if (images.length) {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) {
+      if (value !== undefined) form.append(key, value === null ? '' : String(value));
+    }
+    await appendRefinedProductImages(form, images);
+    body = form;
+  }
+  const product = await fetchApi<BackendProduct>(`/api/v1/products/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+    body,
   });
   return toProduct(product);
 };
@@ -256,27 +288,32 @@ export type CreateProductVariantInput = {
   price: number;
   costPrice?: number;
   isActive?: boolean;
+  existingAttributes?: Record<string, string>;
 };
 
 export async function createProductVariant(
   productId: string,
   input: CreateProductVariantInput,
+  variantId?: string,
 ): Promise<ProductVariant> {
+  const attributes = variantAttributes(input);
   const variant = await fetchApi<BackendVariant>(
-    `/api/v1/products/${encodeURIComponent(productId)}/variants`,
+    variantId
+      ? `/api/v1/product-variants/${encodeURIComponent(variantId)}`
+      : `/api/v1/products/${encodeURIComponent(productId)}/variants`,
     {
-      method: 'POST',
+      method: variantId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: input.name,
         sku: input.sku || undefined,
-        barcode: input.barcode || undefined,
+        barcode: input.barcode || (variantId ? null : undefined),
         price: String(input.price),
         costPrice: input.costPrice === undefined ? undefined : String(input.costPrice),
         variantCostPrice: input.costPrice === undefined ? undefined : String(input.costPrice),
         variantSellingPrice: String(input.price),
         isActive: input.isActive ?? true,
-        attributes: variantAttributes(input),
+        attributes: variantId ? { ...input.existingAttributes, ...attributes } : attributes,
       }),
     },
   );
@@ -291,6 +328,23 @@ function variantAttributes(input: { sizeUnit?: string; size?: string; color?: st
     ['color', input.color?.trim()],
   ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
+async function appendRefinedProductImages(form: FormData, images: Blob[]) {
+  let usedOriginal = false;
+  for (const [index, original] of images.entries()) {
+    let image = original;
+    try {
+      const result = await fetch('/api/v1/product-image-refinement', { method: 'POST', body: original });
+      if (!result.ok) throw new Error('Refinement unavailable');
+      image = await result.blob();
+    } catch {
+      usedOriginal = true;
+    }
+    const extension = image.type === 'image/png' ? 'png' : 'jpg';
+    form.append('productImages', image, `product-image-${index + 1}.${extension}`);
+  }
+  if (usedOriginal) toast.info('Some photos could not be refined. Their originals will be uploaded.');
 }
 
 export const createProduct = async (data: CreateProductInput): Promise<Product> => {
@@ -332,14 +386,12 @@ export const createProduct = async (data: CreateProductInput): Promise<Product> 
     formData.append('reorderLevel', String(data.reorderLevel));
     formData.append('reorderQuantity', String(data.reorderQuantity));
 
-    await Promise.all(
-      productImages.map(async (imageUrl, index) => {
-        const response = await fetch(imageUrl);
-        const imageBlob = await response.blob();
-        const extension = imageBlob.type === 'image/png' ? 'png' : 'jpg';
-        formData.append('productImages', imageBlob, `product-image-${index + 1}.${extension}`);
-      }),
-    );
+    const images = await Promise.all(productImages.map(async (imageUrl) => {
+      const response = await fetch(imageUrl);
+      if (!response.ok) throw new Error('Unable to read a product image.');
+      return response.blob();
+    }));
+    await appendRefinedProductImages(formData, images);
 
     const product = await fetchApi<BackendProduct>('/api/v1/products', {
       method: 'POST',
@@ -347,23 +399,9 @@ export const createProduct = async (data: CreateProductInput): Promise<Product> 
     });
 
     if (data.hasVariants && data.variants?.length) {
-      await Promise.all(data.variants.map((variant) => fetchApi<BackendVariant>(
-        `/api/v1/products/${product.id}/variants`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: variant.name,
-            barcode: variant.barcode || undefined,
-            price: String(variant.price),
-            costPrice: String(variant.cost),
-            variantCostPrice: String(variant.cost),
-            variantSellingPrice: String(variant.price),
-            isActive: variant.isActive,
-            attributes: variantAttributes(variant),
-          }),
-        },
-      )));
+      await Promise.all(data.variants.map((variant) =>
+        createProductVariant(String(product.id), { ...variant, costPrice: variant.cost }),
+      ));
     }
 
     return getProductById(String(product.id));

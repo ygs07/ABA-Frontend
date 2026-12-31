@@ -1,7 +1,4 @@
 'use client';
-import { brand } from '@/config/brand';
-
-
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { approveMerchant, getMerchantById } from '@/features/merchant/api';
@@ -10,9 +7,17 @@ import { Button } from '@/components/ui/button';
 import { KpiCard } from '@/components/patterns/KpiCard';
 import { AmountText } from '@/components/patterns/AmountText';
 import { DataTable } from '@/components/patterns/DataTable';
+import { getProductsForMerchant } from '@/features/products/api/products.api';
+import { Product } from '@/features/products/types';
+import { getStockLevels } from '@/features/inventory/api/inventory.api';
+import { StockLevel } from '@/features/inventory/types';
+import { getOrders } from '@/features/sales/api/sales.api';
+import { Order } from '@/features/sales/types';
+import { getPayments } from '@/features/payments/api';
+import { Payment } from '@/features/payments/types';
 import { toast } from 'sonner';
 
-const TABS = ['Overview', 'Referrals', 'Products', 'Orders & Sales', 'Inventory', 'Payments', 'Commissions', 'Staff', 'POS', 'Activity'];
+const TABS = ['Overview', 'Products', 'Orders', 'Stock', 'Payments'];
 type ValueCell<T> = { getValue: () => T };
 
 export default function MerchantDetailsPage() {
@@ -24,6 +29,11 @@ export default function MerchantDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isApproving, setIsApproving] = useState(false);
   const [activeTab, setActiveTab] = useState('Overview');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stocks, setStocks] = useState<StockLevel[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [isTabLoading, setIsTabLoading] = useState(false);
 
   useEffect(() => {
     getMerchantById(id)
@@ -34,6 +44,23 @@ export default function MerchantDetailsPage() {
       })
       .finally(() => setIsLoading(false));
   }, [id, router]);
+
+  useEffect(() => {
+    if (!id || !['Products', 'Stock', 'Orders', 'Payments'].includes(activeTab)) return;
+
+    setIsTabLoading(true);
+    const request = activeTab === 'Products'
+      ? getProductsForMerchant(id).then((response) => setProducts(response.data))
+      : activeTab === 'Stock'
+        ? getStockLevels({ merchantId: id }).then(setStocks)
+        : activeTab === 'Orders'
+          ? getOrders({ merchantId: id }).then(setOrders)
+          : getPayments({ merchantId: id, limit: 100 }).then((response) => setPayments(response.data));
+
+    request.catch((error) => {
+      toast.error(error instanceof Error ? error.message : `Unable to load merchant ${activeTab.toLowerCase()}`);
+    }).finally(() => setIsTabLoading(false));
+  }, [activeTab, id]);
 
   if (isLoading) {
     return <div className="p-8 text-center text-text-muted">Loading merchant details...</div>;
@@ -59,60 +86,43 @@ export default function MerchantDetailsPage() {
   if (merchant.status === 'Pending') statusColor = 'bg-warning-bg text-warning-dark border-warning-border';
   if (merchant.status === 'Suspended') statusColor = 'bg-error-bg text-error border-error-border';
 
-  // Mock products for the merchant price override table
-  const mockProducts = [
-    { id: '1', name: 'Premium Cotton T-Shirt', defaultPrice: 1500000, merchantPrice: 1400000, enabled: true },
-    { id: '2', name: 'Classic Denim Jacket', defaultPrice: 2500000, merchantPrice: 2500000, enabled: true },
-    { id: '3', name: 'Summer Shorts', defaultPrice: 850000, merchantPrice: null, enabled: false },
-  ];
-
   const productColumns = [
     { accessorKey: 'name', header: 'Product' },
-    { accessorKey: 'defaultPrice', header: 'Default Price', cell: (info: ValueCell<number>) => <AmountText amountInKobo={info.getValue()} /> },
+    { accessorKey: 'sku', header: 'SKU' },
+    { accessorKey: 'categoryName', header: 'Category' },
+    { accessorKey: 'sellingPrice', header: 'Selling Price', cell: (info: ValueCell<number>) => <AmountText amountInKobo={info.getValue()} /> },
+    { accessorKey: 'totalStock', header: 'Stock' },
     {
-      accessorKey: 'merchantPrice',
-      header: 'Merchant Price',
-      cell: (info: ValueCell<number | null>) => {
-        const val = info.getValue();
-        return val ? <AmountText amountInKobo={val} className="text-primary font-medium" /> : <span className="text-text-muted text-sm">Uses Default</span>;
-      }
-    },
-    {
-      accessorKey: 'enabled',
-      header: 'Enabled',
-      cell: (info: ValueCell<boolean>) => info.getValue() ? <span className="text-success text-sm">Yes</span> : <span className="text-text-muted text-sm">No</span>
-    },
-    {
-      id: 'actions',
-      header: '',
-      cell: () => <Button variant="ghost" size="sm">Edit Override</Button>
+      accessorKey: 'status', header: 'Status',
+      cell: (info: ValueCell<string>) => <span className={info.getValue() === 'Active' ? 'text-success text-sm' : 'text-text-muted text-sm'}>{info.getValue()}</span>,
     }
   ];
 
-  // Mock downline referrals
-  const mockDownlines = [
-    { id: 'R1', name: 'James Vendor Store', type: 'Merchant', date: '2023-10-12', status: 'Active', reward: 5000000 },
-    { id: 'R2', name: 'Sarah & Co.', type: 'Customer', date: '2023-11-05', status: 'Active', reward: 1500000 },
-    { id: 'R3', name: 'Lagos Traders', type: 'Merchant', date: '2024-01-20', status: 'Pending', reward: 0 },
+  const stockColumns = [
+    { accessorKey: 'productName', header: 'Product' },
+    { accessorKey: 'sku', header: 'SKU' },
+    { accessorKey: 'category', header: 'Category' },
+    { accessorKey: 'onHand', header: 'On Hand' },
+    { accessorKey: 'reorderLevel', header: 'Reorder Level' },
+    { accessorKey: 'status', header: 'Status' },
   ];
 
-  const referralColumns = [
-    { accessorKey: 'name', header: 'Name' },
-    { accessorKey: 'type', header: 'Type' },
-    { accessorKey: 'date', header: 'Join Date' },
-    {
-      accessorKey: 'status',
-      header: 'Status',
-      cell: (info: ValueCell<string>) => {
-        const val = info.getValue();
-        return <span className={`px-2 py-0.5 rounded text-xs font-medium ${val === 'Active' ? 'bg-success-bg text-success' : 'bg-warning-bg text-warning-dark'}`}>{val}</span>;
-      }
-    },
-    {
-      accessorKey: 'reward',
-      header: 'Commission Earned',
-      cell: (info: ValueCell<number>) => <AmountText amountInKobo={info.getValue()} className="text-success font-medium" />
-    }
+  const orderColumns = [
+    { accessorKey: 'orderNumber', header: 'Order' },
+    { accessorKey: 'customerName', header: 'Customer' },
+    { accessorKey: 'createdAt', header: 'Date', cell: (info: ValueCell<string>) => new Date(info.getValue()).toLocaleDateString() },
+    { accessorKey: 'totalAmount', header: 'Total', cell: (info: ValueCell<number>) => <AmountText amountInKobo={info.getValue()} /> },
+    { accessorKey: 'paymentStatus', header: 'Payment' },
+    { accessorKey: 'status', header: 'Order Status' },
+  ];
+
+  const paymentColumns = [
+    { accessorKey: 'referenceNumber', header: 'Payment Reference' },
+    { accessorKey: 'paymentDate', header: 'Date', cell: (info: ValueCell<string>) => new Date(info.getValue()).toLocaleDateString() },
+    { accessorKey: 'partyName', header: 'Customer' },
+    { accessorKey: 'method', header: 'Method' },
+    { accessorKey: 'netAmount', header: 'Amount', cell: (info: ValueCell<number>) => <AmountText amountInKobo={info.getValue()} /> },
+    { accessorKey: 'status', header: 'Status' },
   ];
 
   return (
@@ -152,21 +162,15 @@ export default function MerchantDetailsPage() {
               {isApproving ? 'Approving…' : 'Approve Merchant'}
             </Button>
           )}
-          <Button variant="outline">Open POS Settings</Button>
           <Button onClick={() => router.push(`/erp/merchants/${encodeURIComponent(merchant.id)}/edit`)}>Edit</Button>
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <KpiCard title="Sales (30d)" value={<AmountText amountInKobo={merchant.salesPeriod} />} />
         <KpiCard title="Orders (30d)" value={merchant.ordersCount.toString()} />
-        <KpiCard title="Stock Value" value={<AmountText amountInKobo={merchant.stockValue} />} />
-        <KpiCard
-          title="Outstanding Balance"
-          value={<AmountText amountInKobo={merchant.outstandingBalance} />}
-          className={merchant.outstandingBalance > 0 ? "text-error" : "text-success"}
-        />
+        <KpiCard title="Products" value={(merchant.productCount ?? 0).toLocaleString()} />
       </div>
 
       {/* Tabs Navigation */}
@@ -260,64 +264,45 @@ export default function MerchantDetailsPage() {
 
         {activeTab === 'Products' && (
           <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-h4">Product Pricing Overrides</h3>
-              <Button>Add Override</Button>
-            </div>
+            <h3 className="text-h4">Products</h3>
             <div className="bg-surface rounded-xl border border-border overflow-hidden">
               <DataTable
-                data={mockProducts}
+                data={products}
                 columns={productColumns}
-                isLoading={false}
+                isLoading={isTabLoading}
               />
             </div>
           </div>
         )}
 
-        {activeTab === 'Referrals' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-surface p-6 rounded-xl border border-border">
-                <h4 className="text-text-muted text-xs font-medium uppercase tracking-wider mb-2">Referral Code</h4>
-                <div className="flex items-center gap-4">
-                  <span className="text-2xl font-mono font-bold text-text">${brand.shortName}-{merchant.name.substring(0, 3).toUpperCase()}-7X9</span>
-                  <Button variant="outline" size="sm">Copy</Button>
-                </div>
-                <p className="text-sm text-text-muted mt-2">Share this code to earn commissions.</p>
-              </div>
-
-              <div className="bg-surface p-6 rounded-xl border border-border">
-                <h4 className="text-text-muted text-xs font-medium uppercase tracking-wider mb-2">Referred By (Upline)</h4>
-                <div className="flex flex-col">
-                  <span className="text-lg font-semibold text-text">{brand.name} SuperStore Ikeja</span>
-                  <span className="text-sm text-text-muted">ID: MER-23948</span>
-                </div>
-              </div>
-
-              <div className="bg-surface p-6 rounded-xl border border-border">
-                <h4 className="text-text-muted text-xs font-medium uppercase tracking-wider mb-2">Network Earnings</h4>
-                <div className="flex flex-col">
-                  <span className="text-2xl font-bold text-success"><AmountText amountInKobo={6500000} /></span>
-                  <span className="text-sm text-text-muted">Total commissions earned from downlines</span>
-                </div>
-              </div>
-            </div>
-
+        {activeTab === 'Stock' && (
+          <div className="space-y-4">
+            <h3 className="text-h4">Stock</h3>
             <div className="bg-surface rounded-xl border border-border overflow-hidden">
-              <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-2">
-                <h3 className="font-semibold text-text">Downline Referrals</h3>
-                <Button variant="outline" size="sm">View Tree</Button>
-              </div>
-              <DataTable
-                data={mockDownlines}
-                columns={referralColumns}
-                isLoading={false}
-              />
+              <DataTable data={stocks} columns={stockColumns} isLoading={isTabLoading} />
             </div>
           </div>
         )}
 
-        {activeTab !== 'Overview' && activeTab !== 'Products' && activeTab !== 'Referrals' && (
+        {activeTab === 'Orders' && (
+          <div className="space-y-4">
+            <h3 className="text-h4">Orders</h3>
+            <div className="bg-surface rounded-xl border border-border overflow-hidden">
+              <DataTable data={orders} columns={orderColumns} isLoading={isTabLoading} />
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'Payments' && (
+          <div className="space-y-4">
+            <h3 className="text-h4">Payments</h3>
+            <div className="bg-surface rounded-xl border border-border overflow-hidden">
+              <DataTable data={payments} columns={paymentColumns} isLoading={isTabLoading} />
+            </div>
+          </div>
+        )}
+
+        {activeTab !== 'Overview' && activeTab !== 'Products' && activeTab !== 'Stock' && activeTab !== 'Orders' && activeTab !== 'Payments' && (
           <div className="bg-surface p-12 text-center rounded-xl border border-border">
             <h3 className="font-medium text-lg mb-1">{activeTab}</h3>
             <p className="text-text-muted text-sm mb-4">This section is not yet implemented.</p>

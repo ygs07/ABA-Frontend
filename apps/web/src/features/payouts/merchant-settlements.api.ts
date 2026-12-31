@@ -22,6 +22,15 @@ export type MerchantSettlement = {
   failure_reason: string | null;
 };
 
+export type MerchantSettlementPreview = {
+  eligibleOrderItemCount: number;
+  grossSalesAmount: string;
+  platformCommissionAmount: string;
+  transferFeeAmount: string;
+  estimatedNetAmount: string;
+  commissionRate: number;
+};
+
 type Merchant = { id: number };
 
 export async function getMyMerchant() {
@@ -36,10 +45,17 @@ export async function getMyMerchantSettlements() {
   return fetchApi<MerchantSettlement[]>('/api/v1/merchant-settlements/me');
 }
 
-export async function requestMerchantSettlement(settlementBankAccountId: number) {
+export async function getMerchantSettlementPreview() {
+  return fetchApi<MerchantSettlementPreview>('/api/v1/merchant-settlements/me/preview');
+}
+
+export async function requestMerchantSettlement(settlementBankAccountId: number, idempotencyKey?: string) {
   return fetchApi<MerchantSettlement>('/api/v1/merchant-settlements/requests', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    },
     body: JSON.stringify({ settlementBankAccountId }),
   });
 }

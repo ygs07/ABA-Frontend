@@ -84,7 +84,7 @@ export default function MerchantsListPage() {
         return (
           <div>
             <div className="text-sm font-medium"><AmountText amountInKobo={m.salesPeriod} /></div>
-            <div className="text-text-muted text-xs">{m.ordersCount} orders</div>
+            <div className="text-text-muted text-xs">{m.ordersCount} orders · {m.productCount ?? 0} products</div>
           </div>
         );
       }

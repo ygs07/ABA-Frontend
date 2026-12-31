@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { downloadOrderInvoice, getOrderById, updateOrderItem, updateOrderStatus } from '@/features/sales/api/sales.api';
+import { downloadOrderInvoice, getOrderById, updateOrderStatus } from '@/features/sales/api/sales.api';
 import { Order } from '@/features/sales/types';
 import { Button } from '@/components/ui/button';
 import { KpiCard } from '@/components/patterns/KpiCard';
@@ -11,12 +11,11 @@ import { toast } from 'sonner';
 import { OrderOverviewTab } from '@/features/sales/components/OrderOverviewTab';
 import { OrderItemsTab } from '@/features/sales/components/OrderItemsTab';
 import { OrderPaymentsTab } from '@/features/sales/components/OrderPaymentsTab';
-import { OrderFulfilmentTab } from '@/features/sales/components/OrderFulfilmentTab';
 import { OrderReturnsTab } from '@/features/sales/components/OrderReturnsTab';
 import { OrderTimelineTab } from '@/features/sales/components/OrderTimelineTab';
 import { OrderCommissionsTab } from '@/features/sales/components/OrderCommissionsTab';
 import { useAuthStore } from '@/features/auth/store';
-const TABS = ['Overview', 'Items', 'Payments', 'Commissions', 'Fulfilment', 'Returns', 'Timeline'];
+const TABS = ['Overview', 'Items', 'Payments', 'Returns', 'Timeline'];
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -31,6 +30,7 @@ export default function OrderDetailPage() {
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const isMerchant = activeRole === 'Merchant' || user?.roles.includes('Merchant');
+  const tabs = isMerchant ? TABS : ['Overview', 'Items', 'Payments', 'Commissions', 'Returns', 'Timeline'];
 
   const changeOrderStatus = async (nextStatus: number, successMessage: string) => {
     if (!order || isUpdatingStatus) return;
@@ -46,18 +46,6 @@ export default function OrderDetailPage() {
     }
   };
 
-  const fulfilOrder = async () => {
-    if (!order) return;
-    const nextStatus = order.status === 'Pending'
-      ? 2
-      : order.status === 'Processing'
-        ? 3
-        : order.status === 'Shipped / Ready for pickup'
-          ? 4
-          : null;
-    if (!nextStatus) return;
-    await changeOrderStatus(nextStatus, 'Order moved to its next fulfilment stage');
-  };
   const printInvoice = async () => {
     if (!order) return;
     try {
@@ -78,16 +66,6 @@ export default function OrderDetailPage() {
     }
   };
 
-  const updateItem = async (itemId: string, data: { quantity?: number; status?: number }) => {
-    if (!order) return;
-    try {
-      const updatedOrder = await updateOrderItem(order.id, itemId, data);
-      setOrder(updatedOrder);
-      toast.success('Order item updated');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to update order item');
-    }
-  };
 
   useEffect(() => {
     getOrderById(id)
@@ -124,12 +102,6 @@ export default function OrderDetailPage() {
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void printInvoice()}>Print Invoice</Button>
-          <Button variant="outline">Record Payment</Button>
-          {!['Completed', 'Cancelled', 'Refunded'].includes(order.status) && (
-            <Button onClick={fulfilOrder} disabled={isUpdatingStatus}>
-              {isUpdatingStatus ? 'Updating...' : 'Advance Order'}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -146,54 +118,16 @@ export default function OrderDetailPage() {
         <Button onClick={updateStatus} disabled={!selectedStatus}>Update status</Button>
       </div>
 
-      {/* Step Indicator */}
-      <div className="bg-surface p-4 rounded-xl border border-border overflow-x-auto">
-        <div className="flex items-center justify-between min-w-[600px]">
-          <div className="flex flex-col items-center flex-1">
-            <div className="w-8 h-8 rounded-full bg-success text-white flex items-center justify-center text-sm mb-2">✓</div>
-            <span className="text-xs font-medium text-success">Placed</span>
-          </div>
-          <div className={`h-1 flex-1 ${order.paymentStatus === 'Paid' ? 'bg-success' : order.paymentStatus === 'Partially Paid' ? 'bg-warning-bg' : 'bg-surface-2'}`}></div>
-          <div className="flex flex-col items-center flex-1">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm mb-2 ${order.paymentStatus === 'Paid' ? 'bg-success text-white' :
-                order.paymentStatus === 'Partially Paid' ? 'bg-warning-bg border-2 border-warning-dark text-warning-dark' :
-                  'bg-surface-2 text-text-muted'
-              }`}>
-              {order.paymentStatus === 'Paid' ? '✓' : '2'}
-            </div>
-            <span className={`text-xs font-medium ${order.paymentStatus === 'Unpaid' ? 'text-text-muted' : order.paymentStatus === 'Partially Paid' ? 'text-warning-dark' : 'text-success'}`}>
-              Paid
-            </span>
-          </div>
-          <div className={`h-1 flex-1 ${order.fulfilmentStatus === 'Fulfilled' ? 'bg-success' : 'bg-surface-2'}`}></div>
-          <div className="flex flex-col items-center flex-1">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm mb-2 ${order.fulfilmentStatus === 'Fulfilled' ? 'bg-success text-white' :
-                'bg-surface-2 text-text-muted'
-              }`}>
-              {order.fulfilmentStatus === 'Fulfilled' ? '✓' : '3'}
-            </div>
-            <span className={`text-xs font-medium ${order.fulfilmentStatus === 'Fulfilled' ? 'text-success' : 'text-text-muted'}`}>Packed</span>
-          </div>
-          <div className={`h-1 flex-1 ${order.status === 'Completed' ? 'bg-success' : 'bg-surface-2'}`}></div>
-          <div className="flex flex-col items-center flex-1">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm mb-2 ${order.status === 'Completed' ? 'bg-success text-white' : 'bg-surface-2 text-text-muted'
-              }`}>4</div>
-            <span className={`text-xs font-medium ${order.status === 'Completed' ? 'text-success' : 'text-text-muted'}`}>Delivered</span>
-          </div>
-        </div>
-      </div>
-
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <KpiCard title="Order Total" value={<AmountText amountInKobo={order.totalAmount} />} />
         <KpiCard title="Amount Paid" value={<AmountText amountInKobo={order.amountPaid} />} className={order.amountPaid > 0 ? 'text-success' : ''} />
-        <KpiCard title="Balance Due" value={<AmountText amountInKobo={order.balanceDue} />} className={order.balanceDue > 0 ? 'text-error' : 'text-success'} />
         <KpiCard title="Payment Status" value={order.paymentStatus} />
       </div>
 
       {/* Tabs */}
       <div className="border-b border-border flex overflow-x-auto no-scrollbar">
-        {TABS.map(tab => (
+        {tabs.map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -210,17 +144,9 @@ export default function OrderDetailPage() {
       {/* Tab Content */}
       <div className="pt-2">
         {activeTab === 'Overview' && <OrderOverviewTab order={order} hideCustomer={isMerchant} />}
-        {activeTab === 'Items' && <OrderItemsTab order={order} onUpdateItem={updateItem} />}
+        {activeTab === 'Items' && <OrderItemsTab order={order} />}
         {activeTab === 'Payments' && <OrderPaymentsTab order={order} />}
-        {activeTab === 'Commissions' && <OrderCommissionsTab orderId={order.id} />}
-        {activeTab === 'Fulfilment' && (
-          <OrderFulfilmentTab
-            order={order}
-            isUpdating={isUpdatingStatus}
-            onPackItems={() => void changeOrderStatus(3, 'Order marked as packed / ready for pickup')}
-            onMarkDelivered={() => void changeOrderStatus(4, 'Order marked as delivered')}
-          />
-        )}
+        {!isMerchant && activeTab === 'Commissions' && <OrderCommissionsTab orderId={order.id} />}
         {activeTab === 'Returns' && <OrderReturnsTab order={order} />}
         {activeTab === 'Timeline' && <OrderTimelineTab order={order} hideCustomer={isMerchant} />}
       </div>

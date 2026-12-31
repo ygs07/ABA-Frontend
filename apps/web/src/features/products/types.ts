@@ -70,6 +70,7 @@ export interface Product {
   category?: Category;
   categoryName: string;
   subcategoryId?: string;
+  brandId?: string;
   subcategoryName?: string;
   brand?: string;
   description?: string;

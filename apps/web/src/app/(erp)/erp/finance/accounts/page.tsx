@@ -1,2 +1,6 @@
 
-export default function ChartOfAccountsPage() { return <div>Chart of Accounts</div>; }
+import { redirect } from 'next/navigation';
+
+export default function ChartOfAccountsAliasPage() {
+  redirect('/erp/finance/chart-of-accounts');
+}

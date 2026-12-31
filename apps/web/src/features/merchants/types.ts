@@ -68,6 +68,7 @@ export interface Merchant {
   ordersCount: number;
   stockValue: number;
   outstandingBalance: number;
+  productCount?: number;
 
   // Ratings
   rating?: number;

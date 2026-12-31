@@ -1,5 +1,5 @@
 export type PayoutSource = 'Commission' | 'Wallet' | 'Merchant Settlement' | 'Other';
-export type PayoutStatus = 'Pending' | 'Approved' | 'Processing' | 'Paid' | 'Failed' | 'Rejected' | 'Cancelled' | 'On Hold';
+export type PayoutStatus = 'Pending' | 'Approved' | 'Transfer Complete' | 'Rejected' | 'Failed';
 
 export interface PayoutRequest {
   id: string;
@@ -13,6 +13,7 @@ export interface PayoutRequest {
   netAmount: number; // in kobo
   destinationBank: string;
   destinationAccount: string;
+  destinationAccountName?: string;
   status: PayoutStatus;
   approvedBy?: string;
   batchId?: string;

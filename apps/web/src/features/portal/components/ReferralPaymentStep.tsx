@@ -28,7 +28,7 @@ export function ReferralPaymentStep({ onPay, onBack }: ReferralPaymentStepProps)
           <Coins className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-lg font-bold text-text">Step 2 of 2: Activation Fee</h3>
+          <h3 className="text-lg font-bold text-text">Step 3 of 3: Activation Fee</h3>
           <p className="text-xs text-text-muted">
             Membership registration payment to unlock commissions.
           </p>

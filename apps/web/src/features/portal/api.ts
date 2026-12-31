@@ -244,7 +244,7 @@ export async function saveKycActivationSubmission(input: {
   identityNumber: string;
   identityDocument: File;
   proofOfAddress: File;
-}): Promise<void> {
+}): Promise<{ profile?: { status?: number } }> {
   const formData = new FormData();
   formData.append(
     'identityDocumentType',
@@ -253,7 +253,7 @@ export async function saveKycActivationSubmission(input: {
   formData.append('identityNumber', input.identityNumber);
   formData.append('documents', input.identityDocument);
   formData.append('documents', input.proofOfAddress);
-  await fetchApi('/api/v1/kyc/activation-submission', {
+  return fetchApi<{ profile?: { status?: number } }>('/api/v1/kyc/activation-submission', {
     method: 'POST',
     body: formData,
   });

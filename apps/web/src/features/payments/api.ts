@@ -10,7 +10,7 @@ type BackendPayment = {
   refunds?: { id: number; reference: string; amount: string; status: string; createdAt: string }[];
 };
 type BackendPaymentOverview = { collectedThisMonth: number; pendingAmount: number; failedCount: number; refundedAmount: number; };
-export type PaymentListParams = { page?: number; limit?: number; search?: string; status?: BackendPayment['status']; paymentType?: BackendPayment['payment_type']; };
+export type PaymentListParams = { page?: number; limit?: number; search?: string; status?: BackendPayment['status']; paymentType?: BackendPayment['payment_type']; merchantId?: string; };
 export type PaymentPagination = { totalItems: number; itemCount: number; itemsPerPage: number; totalPages: number; currentPage: number; };
 export type RefundListParams = { page?: number; limit?: number; search?: string; status?: 1 | 2 | 3; };
 type BackendRefund = {

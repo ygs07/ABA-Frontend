@@ -28,21 +28,21 @@ export function ChartOfAccountsTable() {
       header: 'Type',
       accessorKey: 'type',
       cell: (info: any) => {
-        const val = info.getValue();
+        const val = String(info.getValue());
         let variant: 'default' | 'secondary' | 'outline' = 'outline';
-        if (val === 'Asset') variant = 'default';
-        else if (val === 'Liability') variant = 'secondary';
+        if (val === 'asset') variant = 'default';
+        else if (val === 'liability') variant = 'secondary';
         return <Badge variant={variant}>{val}</Badge>;
       }
     },
     {
       header: 'Normal Balance',
       accessorKey: 'normalBalance',
-      cell: (info: any) => <span className="text-sm text-text-muted">{info.getValue()}</span>
+      cell: (info: any) => <span className="text-sm capitalize text-text-muted">{info.getValue()}</span>
     },
     {
       header: 'Balance',
-      accessorKey: 'balance',
+      accessorKey: 'balanceInKobo',
       cell: (info: any) => (
         <div className="font-medium">
           <AmountText amountInKobo={info.getValue()} />
@@ -51,7 +51,7 @@ export function ChartOfAccountsTable() {
     },
     {
       header: 'Status',
-      accessorKey: 'active',
+      accessorKey: 'isActive',
       cell: (info: any) => (
         <Badge variant={info.getValue() ? 'outline' : 'secondary'}>
           {info.getValue() ? 'Active' : 'Inactive'}
